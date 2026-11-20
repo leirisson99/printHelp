@@ -40,7 +40,10 @@ export function registerCaptureShortcut(onCapture: (mode: CaptureMode) => void):
 
   let registered = false
   try {
-    registered = globalShortcut.register(CAPTURE_AREA_SHORTCUT, () => onCapture('area'))
+    registered = globalShortcut.register(CAPTURE_AREA_SHORTCUT, () => {
+      console.info('[shortcuts] Global shortcut pressed')
+      onCapture('area')
+    })
   } catch (error) {
     console.error('[shortcuts] Error while registering the global shortcut', error)
   }

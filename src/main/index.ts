@@ -18,7 +18,7 @@ function reportError(message: string): void {
 let capture: (mode: CaptureMode) => void
 
 function onReady(): void {
-  electronApp.setAppUserModelId('com.electron')
+  electronApp.setAppUserModelId('com.printhelp.app')
 
   // F12 toggles DevTools in development; reload shortcuts are ignored in production
   app.on('browser-window-created', (_, window) => {

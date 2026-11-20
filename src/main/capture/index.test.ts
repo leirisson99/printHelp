@@ -1,15 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createCaptureProvider } from '.'
 
+vi.mock('electron', () => ({}))
+
 describe('createCaptureProvider', () => {
-  it('uses the portal on Wayland', () => {
-    expect(createCaptureProvider('linux', { XDG_SESSION_TYPE: 'wayland' }, '/tmp')?.name).toBe(
-      'portal'
-    )
+  it.each([
+    ['win32', undefined, 'desktop-capturer'],
+    ['linux', 'x11', 'desktop-capturer'],
+    ['linux', 'wayland', 'portal']
+  ] as const)('on %s (%s) uses %s', (platform, session, name) => {
+    expect(createCaptureProvider(platform, { XDG_SESSION_TYPE: session }, '/tmp')?.name).toBe(name)
   })
 
-  it('has no provider for other environments yet', () => {
-    expect(createCaptureProvider('linux', { XDG_SESSION_TYPE: 'x11' }, '/tmp')).toBeNull()
-    expect(createCaptureProvider('win32', {}, '/tmp')).toBeNull()
+  it('has no provider for unsupported environments', () => {
+    expect(createCaptureProvider('linux', { XDG_SESSION_TYPE: 'tty' }, '/tmp')).toBeNull()
+    expect(createCaptureProvider('darwin', {}, '/tmp')).toBeNull()
   })
 })

@@ -50,11 +50,41 @@ No Ubuntu, para criar o atalho alternativo: Configurações → Teclado → Ver 
 
 | Nº | Passo | Resultado esperado | Ubuntu Wayland |
 |----|-------|--------------------|----------------|
-| 1 | Abrir o app, aceitar o pedido de atalho do GNOME e apertar Ctrl+Alt+P | Abre a seleção de área | |
-| 2 | Apertar Ctrl+Alt+P com o foco em outro aplicativo | Abre a seleção de área | |
+| 1 | Abrir o app, aceitar o pedido de atalho do GNOME e apertar Ctrl+Alt+P | Abre a seleção de área | ✅ |
+| 2 | Apertar Ctrl+Alt+P com o foco em outro aplicativo | Abre a seleção de área | ✅ |
 | 3 | Negar o pedido de atalho (ou removê-lo nas Configurações) | O app continua funcionando pela bandeja e pelo `--capture` | |
 | 4 | `npx electron . --capture=area`, depois `=screen` e `=window` | Cada modo é iniciado no app já aberto e o segundo processo encerra | |
 | 5 | `npx electron . --capture` | Inicia a captura de área | |
 | 6 | Com o app fechado, `npx electron . --capture` | O app abre na bandeja e já inicia a captura | |
 | 7 | `npx electron . --capture=abc` | Nenhuma captura; o app aberto registra `Unknown capture mode ignored` | |
 | 8 | Sair do app e apertar Ctrl+Alt+P | Nada acontece | |
+
+## 005 - Capturar tela inteira e janela no Windows/X11
+
+No Windows, antes do `npm install`, é preciso ter aprovado o script de instalação do `get-windows` (`npm install-scripts approve get-windows`); sem o binário, nenhuma janela é encontrada.
+
+| Nº | Passo | Resultado esperado | Windows | X11 |
+|----|-------|--------------------|---------|-----|
+| 1 | Bandeja (botão direito) → "Capturar tela inteira" em 100% e em 150% | PNG na resolução física do monitor, sem janelas do PrintHelp | | |
+| 2 | Com dois monitores, capturar com o cursor em cada um | Captura o monitor onde está o cursor | | |
+| 3 | Deixar um programa em foco e escolher "Capturar janela" na bandeja | Captura a janela que estava em foco, não a barra de tarefas | | |
+| 4 | `npx electron . --capture=window` com um programa em foco | Captura a janela em foco | | |
+| 5 | Capturar janela só com a área de trabalho visível | Mensagem "Nenhuma janela ativa foi encontrada para capturar." e nenhum arquivo | | |
+| 6 | Abrir os `.json` salvos | `provider: "desktop-capturer"`, `scaleFactor` e `displayId` preenchidos; em janela, `windowTitle` e `processName` | | |
+| 7 | Usar "Confirmar", "Cancelar", "Refazer" e "Copiar" | Mesmo comportamento do Wayland | | |
+| 8 | Capturar uma janela em 150% de escala | Imagem com a janela inteira, sem corte nem borda sobrando | | |
+
+## 007 - Instaladores
+
+Preparação no Ubuntu: sair de qualquer PrintHelp aberto, rodar `npm run setup:linux-dev -- --remove` e `npm run dist:linux`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | `sudo apt install ./dist/printhelp_1.0.0_amd64.deb` e abrir pelo menu de aplicativos | Instala sem erro e o ícone aparece na bandeja | | |
+| 2 | Capturar área e tela inteira pela bandeja e confirmar | Arquivos salvos em `~/.config/printhelp/captures/` | | |
+| 3 | Apertar Ctrl+Alt+P, aceitando o pedido do GNOME se aparecer | Abre a seleção de área | | |
+| 4 | Com o app aberto, rodar `printhelp --capture=area` | A captura começa e o comando encerra | | |
+| 5 | Com o app fechado, rodar `printhelp --capture=area` | O app abre na bandeja e já inicia a captura | | |
+| 6 | Criar o atalho personalizado do GNOME conforme o README e usá-lo | Abre a seleção de área | | |
+| 7 | Instalar `libfuse2t64` e executar o AppImage | O ícone aparece na bandeja e a captura funciona | | |
+| 8 | `sudo apt remove printhelp` | O comando `printhelp` deixa de existir; as capturas salvas permanecem | | |

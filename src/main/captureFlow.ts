@@ -1,4 +1,5 @@
 import type { PreviewAction } from '../shared/preview'
+import { CaptureError } from './capture/errors'
 import type { CaptureMode, CaptureResult } from './capture/types'
 
 export interface CaptureFlowDeps {
@@ -46,7 +47,7 @@ export function createCaptureFlow(deps: CaptureFlowDeps): (mode: CaptureMode) =>
       }
     } catch (error) {
       console.error('[capture] Capture flow failed', error)
-      deps.reportError(failure)
+      deps.reportError(error instanceof CaptureError ? error.message : failure)
       if (pending) await deps.discard(pending)
     } finally {
       running = false

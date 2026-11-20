@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { CaptureError } from './capture/errors'
 import type { CaptureResult } from './capture/types'
 import { createCaptureFlow, type CaptureFlowDeps } from './captureFlow'
 
@@ -61,6 +62,14 @@ describe('createCaptureFlow', () => {
 
     expect(deps.reportError).toHaveBeenCalledExactlyOnceWith('Não foi possível capturar a tela.')
     expect(failing).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the message of a capture error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const deps = setup({ capture: vi.fn().mockRejectedValue(new CaptureError('Sem janela.')) })
+    await createCaptureFlow(deps)('window')
+
+    expect(deps.reportError).toHaveBeenCalledWith('Sem janela.')
   })
 
   it('discards the temporary file when saving fails', async () => {

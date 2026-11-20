@@ -1,10 +1,9 @@
 {
   "name": "printhelp",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "Assistente de suporte por captura de tela",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "PrintHelp",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -16,15 +15,15 @@
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux",
     "test": "vitest run",
-    "setup:linux-dev": "bash scripts/linux-dev-desktop.sh"
+    "setup:linux-dev": "bash scripts/linux-dev-desktop.sh",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "dist:win": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
-    "dbus-next": "^0.10.2"
+    "dbus-next": "^0.10.2",
+    "get-windows": "^10.0.0"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
@@ -47,5 +46,10 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "allowScripts": {
+    "get-windows@10.0.0": true
+  },
+  "homepage": "https://example.com",
+  "desktopName": "printhelp.desktop"
 }
