@@ -3,6 +3,7 @@ import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import type { PreviewAction } from '../../shared/preview'
+import { applyAnnotatedImage } from '../annotatedImage'
 import type { CaptureResult } from '../capture/types'
 import { registerPreviewHandlers } from '../ipc'
 import { secureWebPreferences } from './webPreferences'
@@ -58,13 +59,24 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
         width: capture.metadata.width,
         height: capture.metadata.height
       },
-      async (response, copyToClipboard) => {
+      async (response, copyToClipboard, annotatedImage) => {
         if (responded) return
         responded = true
         action = response
+        let finalPng: Buffer = png
+        if (response === 'confirm' && annotatedImage !== undefined) {
+          try {
+            finalPng = await applyAnnotatedImage(capture, annotatedImage)
+          } catch (error) {
+            // The flow discards the temporary capture and shows the message
+            reject(error)
+            window.close()
+            return
+          }
+        }
         // Wayland only lets a focused app set the clipboard, so copy before closing
         if (response === 'confirm' && copyToClipboard) {
-          await copyImage(png).catch((error) => {
+          await copyImage(finalPng).catch((error) => {
             console.error('[preview] Could not copy to the clipboard', error)
           })
         }

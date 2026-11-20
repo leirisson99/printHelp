@@ -9,8 +9,8 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 
 ## Etapas
 
-1. **Captura de tela** ← ETAPA ATUAL
-2. Anotação (setas, retângulos, círculos, texto, desfoque de dados sensíveis)
+1. **Captura de tela** (pendente: Windows/X11)
+2. **Anotação** (setas, retângulos, círculos, texto, desfoque de dados sensíveis) ← ETAPA ATUAL (cards em `docs/fase-2/`)
 3. Leitura da imagem por LLM com visão (tela, erro, contexto)
 4. Base de conhecimento + RAG
 5. Chat do cliente + escalar para o suporte humano

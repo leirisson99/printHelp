@@ -10,7 +10,8 @@ export interface PreviewData {
 
 export interface PreviewApi {
   getData: () => Promise<PreviewData>
-  respond: (action: PreviewAction, copyToClipboard: boolean) => void
+  /** `annotatedPng` is only sent on confirm, when there are annotations. */
+  respond: (action: PreviewAction, copyToClipboard: boolean, annotatedPng?: Uint8Array) => void
 }
 
 export const PREVIEW_DATA_CHANNEL = 'preview:data'

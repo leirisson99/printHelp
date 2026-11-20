@@ -12,10 +12,10 @@ const ACTIONS: readonly unknown[] = ['confirm', 'retake', 'cancel']
 export function registerPreviewHandlers(
   contents: WebContents,
   data: PreviewData,
-  onRespond: (action: PreviewAction, copyToClipboard: boolean) => void
+  onRespond: (action: PreviewAction, copyToClipboard: boolean, annotatedImage: unknown) => void
 ): void {
   contents.ipc.handle(PREVIEW_DATA_CHANNEL, () => data)
-  contents.ipc.on(PREVIEW_RESPOND_CHANNEL, (_, action: unknown, copy: unknown) => {
-    if (ACTIONS.includes(action)) onRespond(action as PreviewAction, copy === true)
+  contents.ipc.on(PREVIEW_RESPOND_CHANNEL, (_, action: unknown, copy: unknown, image: unknown) => {
+    if (ACTIONS.includes(action)) onRespond(action as PreviewAction, copy === true, image)
   })
 }

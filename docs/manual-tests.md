@@ -88,3 +88,43 @@ Preparação no Ubuntu: sair de qualquer PrintHelp aberto, rodar `npm run setup:
 | 6 | Criar o atalho personalizado do GNOME conforme o README e usá-lo | Abre a seleção de área | | |
 | 7 | Instalar `libfuse2t64` e executar o AppImage | O ícone aparece na bandeja e a captura funciona | | |
 | 8 | `sudo apt remove printhelp` | O comando `printhelp` deixa de existir; as capturas salvas permanecem | | |
+
+## 008 - Marcar o print com setas, retângulos e círculos
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | Capturar e desenhar com "Seta", "Retângulo" e "Círculo", arrastando em várias direções | A forma aparece durante o arraste e permanece ao soltar | | |
+| 2 | Arrastar para fora da imagem; depois clicar sem arrastar | A forma para na borda; o clique não cria nada | | |
+| 3 | Desenhar com cada cor | Cada forma fica na cor escolhida | | |
+| 4 | Usar "Desfazer", "Refazer marcação", Ctrl+Z e Ctrl+Shift+Z | Remove e devolve a última forma; botões desabilitados quando não há o que fazer | | |
+| 5 | Desenhar nos cantos, redimensionar a janela, desenhar de novo e confirmar | No PNG salvo as formas estão nas posições vistas, no tamanho original da captura | | |
+| 6 | Desenhar, clicar em "Copiar" e colar em um editor | A imagem colada tem as marcações e é igual à salva | | |
+| 7 | Desenhar e apertar Esc, "Cancelar" ou "Refazer" | Pergunta antes de descartar; "Voltar" mantém as marcações | | |
+| 8 | Confirmar e olhar `~/.config/printhelp/captures/` e `tmp/` | Só a imagem marcada; `tmp/` vazia | | |
+
+## 009 - Esconder dados sensíveis
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | "Pixelar" e arrastar sobre textos, em várias direções; clicar sem arrastar | A região fica pixelada já na prévia; o clique não cria nada | ✅ | |
+| 2 | Pixelar texto comum e títulos grandes em uma captura de tela inteira e abrir o PNG com zoom | Não é possível ler o conteúdo | ✅ | |
+| 3 | Pixelar uma região de poucos pixels sobre um texto | A região é ampliada e fica ilegível | ✅ | |
+| 4 | Desenhar uma forma, pixelar por cima e desenhar outra | A primeira fica pixelada e a segunda por cima | ✅ | |
+| 5 | "Desfazer" e "Refazer marcação" | O pixelado sai e volta na ordem | ✅ | |
+| 6 | "Copiar" e colar em um editor | A imagem colada está pixelada | ✅ | |
+| 7 | Depois de confirmar, olhar `captures/`, `tmp/` e a pasta de imagens do sistema | Não existe cópia sem o pixelado | ✅ | |
+
+## 010 - Escrever texto no print
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | "Texto", clicar na imagem, digitar e apertar Enter; repetir confirmando com um clique fora | O texto fica no ponto clicado, na cor escolhida | ✅ | |
+| 2 | Usar Shift+Enter | Quebra a linha | ✅ | |
+| 3 | Com o campo aberto, apertar Esc | Descarta só o texto; a prévia continua aberta | ✅ | |
+| 4 | Com o campo aberto, apertar Ctrl+Z | Desfaz a digitação, não as marcações | ✅ | |
+| 5 | Confirmar um campo vazio ou só com espaços | Nada é criado | ✅ | |
+| 6 | Digitar "ação, você, até" pelo teclado, com tecla morta | Acentos e ç aparecem corretos | ✅ | |
+| 7 | Escrever um texto longo junto à borda direita e inferior | O texto quebra de linha e fica inteiro dentro da imagem | ✅ | |
+| 8 | Escrever sobre áreas claras e escuras, com cada cor | Legível; o tamanho acompanha a imagem, não a janela | ✅ | |
+| 9 | Clicar em "Confirmar" e em "Copiar" com o campo ainda aberto | O texto digitado está na imagem | ✅ | |
+| 10 | "Desfazer" e "Refazer marcação" | O texto sai e volta na ordem | ✅ | |
