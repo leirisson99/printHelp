@@ -1,0 +1,189 @@
+# CLAUDE.md
+
+## Projeto
+
+**PrintHelp** (nome provisório): POC interna de um assistente de suporte com IA para os clientes da empresa.
+O cliente tira um print do sistema em que está com dúvida ou erro, e a IA lê a tela e responde com base na base de conhecimento da empresa (FAQs, manuais, erros conhecidos).
+
+App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
+
+## Etapas
+
+1. **Captura de tela** ← ETAPA ATUAL
+2. Anotação (setas, retângulos, círculos, texto, desfoque de dados sensíveis)
+3. Leitura da imagem por LLM com visão (tela, erro, contexto)
+4. Base de conhecimento + RAG
+5. Chat do cliente + escalar para o suporte humano
+6. Lado interno: gerar tutoriais passo a passo em PDF
+7. Painel de métricas
+
+> Implemente apenas a etapa atual. Não adiante código das próximas etapas, mas mantenha as interfaces prontas para serem consumidas por elas.
+
+## Etapa 1: Captura de tela
+
+### Escopo
+- Modos: **área selecionada** (principal), **janela ativa**, **tela inteira**
+- Gatilhos: atalho global, menu da bandeja (Tray) e argumento de CLI `--capture[=area|screen|window]`
+- App roda em segundo plano na bandeja, com instância única (`app.requestSingleInstanceLock()`)
+- Janela de pré-visualização: Confirmar / Refazer / Cancelar
+- Saída: PNG + JSON de metadados salvos em `app.getPath('userData')/captures/`
+- Cópia opcional para a área de transferência (`clipboard.writeImage`)
+
+### Fora do escopo
+Anotação, desfoque, envio ao backend, LLM, RAG, chat, PDF.
+
+### Contrato de saída (não quebrar, as próximas etapas dependem dele)
+```ts
+interface CaptureResult {
+  id: string;              // uuid
+  path: string;            // caminho absoluto do PNG
+  metadata: CaptureMetadata;
+}
+
+interface CaptureMetadata {
+  capturedAt: string;      // ISO 8601
+  mode: 'area' | 'screen' | 'window';
+  platform: 'win32' | 'linux';
+  sessionType: 'windows' | 'x11' | 'wayland';
+  provider: 'desktop-capturer' | 'portal';
+  width: number;
+  height: number;
+  scaleFactor: number | null;
+  displayId: string | null;
+  windowTitle: string | null;   // null no Wayland
+  processName: string | null;   // null no Wayland
+}
+```
+
+## Arquitetura de captura
+
+A captura fica atrás de uma interface. **Nunca** chame `desktopCapturer` ou D-Bus fora dos providers.
+
+```ts
+interface CaptureProvider {
+  readonly name: 'desktop-capturer' | 'portal';
+  isAvailable(): Promise<boolean>;
+  captureArea(): Promise<CaptureResult | null>;   // null = usuário cancelou
+  captureScreen(): Promise<CaptureResult | null>;
+  captureWindow(): Promise<CaptureResult | null>;
+}
+```
+
+| Ambiente | Provider | Seleção de área | Janela ativa |
+|---|---|---|---|
+| Windows | `DesktopCapturerProvider` | overlay próprio | `get-windows` |
+| Linux X11 | `DesktopCapturerProvider` | overlay próprio | `get-windows` |
+| Linux Wayland | `PortalProvider` | ferramenta nativa do GNOME (portal interativo) | indisponível (`null`) |
+
+Seleção do provider em `capture/index.ts`:
+- `process.platform === 'win32'` → `DesktopCapturerProvider`
+- `linux` + `XDG_SESSION_TYPE === 'wayland'` → `PortalProvider`
+- `linux` + `x11` → `DesktopCapturerProvider`
+
+### DesktopCapturerProvider (Windows / X11)
+- `desktopCapturer.getSources({ types: ['screen'], thumbnailSize })` com `thumbnailSize = display.size × display.scaleFactor`
+- **Área:** captura a tela ANTES, abre um overlay (janela transparente, sem borda, `alwaysOnTop`, um por monitor) mostrando a imagem congelada, o usuário seleciona e o recorte é feito com `nativeImage.crop()`
+- **Coordenadas do recorte SEMPRE multiplicadas por `scaleFactor`** (bug clássico em escala de 125% e 150%)
+- Esconder as janelas do próprio app antes de capturar
+
+### PortalProvider (Wayland)
+- D-Bus via `dbus-next`, sem dependência de binários externos (`gnome-screenshot`, `grim` etc.)
+- Serviço `org.freedesktop.portal.Desktop`, objeto `/org/freedesktop/portal/desktop`, interface `org.freedesktop.portal.Screenshot`
+- Método `Screenshot(parent_window: s, options: a{sv})`, com options `{ handle_token, interactive: true }` para área (seleção nativa do GNOME) ou `interactive: false` para tela inteira
+- Escutar o sinal `Response(u response, a{sv} results)` em `org.freedesktop.portal.Request`
+  - `response === 0` → sucesso, PNG em `results.uri` (`file://...`)
+  - `1` → cancelado (retornar `null`); `2` → erro
+- Copiar o arquivo do portal para `captures/` (não depender do local original)
+- `captureWindow()` no Wayland: usar o modo interativo (o usuário escolhe pela UI do GNOME)
+
+## Ambiente de desenvolvimento
+
+- Máquina de dev: **Ubuntu 26.04 LTS, sessão Wayland** (sem sessão Xorg no GNOME, então não conte com X11 para testar)
+- O Windows é testado separadamente, em uma máquina ou VM
+- Electron **atualizado** (≥ 38.2 para Wayland nativo; versões recentes corrigiram `globalShortcut` no GNOME Wayland via portal)
+
+### Atalho global no Wayland
+- Tentar `globalShortcut.register()` (via portal, e o GNOME pede confirmação ao usuário)
+- **Fallback obrigatório:** instância única + `--capture`. Assim o usuário pode criar um atalho personalizado no GNOME (Configurações → Teclado → Atalhos personalizados) apontando para `printhelp --capture=area`. A segunda instância repassa o argumento via evento `second-instance` e encerra.
+- Logar claramente se o registro do atalho falhar
+
+## Stack
+
+- Electron + TypeScript (strict) + React no renderer
+- Build: `electron-vite`; empacotamento: `electron-builder` (Windows: NSIS; Linux: AppImage + .deb)
+- `dbus-next` (apenas Linux, carregar de forma condicional)
+- `get-windows` (Windows/X11)
+- Testes: Vitest (unitários); testes manuais de captura documentados em `docs/manual-tests.md`
+
+## Estrutura
+
+```
+src/
+  main/
+    index.ts                 # bootstrap, single instance, ciclo de vida
+    tray.ts                  # bandeja e menu
+    shortcuts.ts             # atalho global + fallback por CLI
+    capture/
+      types.ts               # CaptureProvider, CaptureResult, CaptureMetadata
+      index.ts               # seleção do provider
+      DesktopCapturerProvider.ts
+      PortalProvider.ts
+      crop.ts                # recorte com scaleFactor
+    windows/
+      overlay.ts             # seleção de área (Windows/X11)
+      preview.ts             # pré-visualização
+    storage.ts               # saveCapture(), listCaptures(), getCapture(id)
+    ipc.ts                   # handlers IPC tipados
+  preload/
+    index.ts                 # contextBridge, expõe só a API necessária
+  renderer/
+    overlay/
+    preview/
+docs/
+  manual-tests.md
+```
+
+## Comandos
+
+```bash
+npm install
+npm run dev          # electron-vite dev
+npm run build
+npm run test         # vitest
+npm run lint
+npm run typecheck
+npm run dist:linux   # AppImage + .deb
+npm run dist:win     # NSIS
+```
+
+## Regras de código
+
+- Segurança do Electron: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. O renderer só fala com o main via `contextBridge` + IPC tipado.
+- Nenhuma lógica de captura no renderer; o renderer só exibe e seleciona.
+- Funções do main que dependem de SO ficam atrás de `process.platform` ou dentro do provider, nunca espalhadas.
+- Importar `dbus-next` só no Linux (import dinâmico) para não quebrar o build ou a execução no Windows.
+- Erros tratados e logados; cancelamento pelo usuário NÃO é erro (retornar `null`).
+- Nada de imagem ou metadado sai da máquina nesta etapa (sem chamadas de rede).
+- Código e comentários em inglês; documentação e mensagens de UI em português (pt-BR).
+- Commits pequenos, no padrão Conventional Commits (`feat(capture): ...`).
+
+## Critérios de aceite da Etapa 1
+
+- [ ] Ubuntu Wayland: captura de área via portal funcionando pelo menu da bandeja
+- [ ] Ubuntu Wayland: captura disparada por atalho (global ou fallback `--capture`)
+- [ ] Ubuntu Wayland: cancelar a seleção não gera erro nem arquivo
+- [ ] Windows: área, janela e tela inteira funcionando pelo atalho
+- [ ] Windows: recorte correto em escala 100% e 150% e com 2 monitores
+- [ ] O app não aparece no próprio print
+- [ ] Do atalho até a pré-visualização em menos de 1 s (Windows/X11)
+- [ ] PNG + JSON salvos e recuperáveis via `storage.getCapture(id)`, seguindo o contrato `CaptureResult`
+- [ ] `typecheck`, `lint` e `test` passando
+
+## Ordem sugerida de implementação
+
+1. Scaffold (electron-vite + TS + React), Tray, single instance, `storage.ts`
+2. `types.ts` + `PortalProvider` (testável na máquina de dev)
+3. Pré-visualização + fluxo completo no Wayland
+4. Atalho global + fallback `--capture`
+5. `DesktopCapturerProvider` + overlay + `crop.ts` (testar no Windows)
+6. `docs/manual-tests.md` e empacotamento
