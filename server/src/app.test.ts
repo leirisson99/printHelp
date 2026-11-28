@@ -33,9 +33,20 @@ type Post = (
   path?: string
 ) => Promise<Reply>
 
+const chatResult = {
+  reply: { resposta: 'Resposta secreta', precisaSuporte: false },
+  model: 'm',
+  usage: { inputTokens: 3, outputTokens: 4 }
+}
+const conversation = {
+  analysis: { tela: 't', erro: null, contexto: 'c' },
+  messages: [{ role: 'user', content: 'pergunta secreta' }]
+}
+
 async function start(overrides: Partial<AppDeps> = {}): Promise<{ deps: AppDeps; post: Post }> {
   const deps: AppDeps = {
     analyze: vi.fn(async () => result),
+    chat: vi.fn(async () => chatResult),
     tokens: [TOKEN],
     allow: () => true,
     maxImageBytes: 1000,
@@ -121,7 +132,60 @@ describe('service', () => {
     expect((await post()).status).toBe(200)
   })
 
-  it('has a single route', async () => {
+  const chat = (body: unknown): [Uint8Array<ArrayBuffer>, Record<string, string>, string] => [
+    new Uint8Array(Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))),
+    { 'content-type': 'application/json' },
+    '/v1/chat'
+  ]
+
+  it('answers a chat message and logs no content', async () => {
+    const { deps, post } = await start()
+
+    expect(await post(...chat(conversation))).toEqual({ status: 200, body: chatResult })
+    expect(deps.chat).toHaveBeenCalledWith(conversation)
+    await vi.waitFor(() => expect(deps.log).toHaveBeenCalled())
+    const entry = vi.mocked(deps.log).mock.calls[0][0]
+    expect(entry).toMatchObject({ route: '/v1/chat', messages: 1, inputTokens: 3 })
+    expect(JSON.stringify(entry)).not.toContain('secreta')
+  })
+
+  const message = (role: string, content = 'x'): object => ({ role, content })
+  const withMessages = (messages: object[]): object => ({ ...conversation, messages })
+
+  it.each([
+    ['not JSON', '{'],
+    ['no messages', withMessages([])],
+    ['no analysis', { messages: conversation.messages }],
+    ['an extra field', { ...conversation, imagem: 'x' }],
+    ['a system message', withMessages([message('system')])],
+    ['an empty message', withMessages([message('user', '   ')])],
+    ['a message too long', withMessages([message('user', 'a'.repeat(2001))])],
+    ['too many messages', withMessages(Array.from({ length: 21 }, () => message('user')))],
+    ['an answer as the last message', withMessages([message('user'), message('assistant')])]
+  ])('rejects a chat with %s without calling the model', async (_, body) => {
+    const { deps, post } = await start()
+
+    expect((await post(...chat(body))).status).toBe(400)
+    expect(deps.chat).not.toHaveBeenCalled()
+  })
+
+  it('rejects a huge chat body and a chat without credential', async () => {
+    const { deps, post } = await start()
+    const [body, headers, path] = chat('a'.repeat(200_000))
+
+    expect((await post(body, headers, path)).status).toBe(413)
+    expect((await post(body, { ...headers, authorization: '' }, path)).status).toBe(401)
+    expect(deps.chat).not.toHaveBeenCalled()
+  })
+
+  it('shares the limit between analysis and chat', async () => {
+    const { post } = await start({ allow: createRateLimiter(1) })
+
+    expect((await post()).status).toBe(200)
+    expect((await post(...chat(conversation))).status).toBe(429)
+  })
+
+  it('has no other routes', async () => {
     const { post } = await start()
 
     expect((await post(png(), {}, '/outra')).status).toBe(404)

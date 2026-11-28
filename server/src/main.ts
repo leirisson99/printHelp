@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { createAnalyzer } from './analyze.ts'
 import { createApp } from './app.ts'
+import { createChat } from './chat.ts'
 import { loadConfig } from './config.ts'
 import { createRateLimiter } from './rateLimit.ts'
 
@@ -9,6 +10,7 @@ const config = loadConfig(process.env)
 const server = createServer(
   createApp({
     analyze: createAnalyzer(config),
+    chat: createChat(config),
     tokens: config.tokens,
     allow: createRateLimiter(config.rateLimitPerMinute),
     maxImageBytes: config.maxImageBytes,
@@ -17,5 +19,5 @@ const server = createServer(
 )
 
 server.listen(config.port, config.host, () => {
-  console.log(`PrintHelp: análise em http://${config.host}:${config.port} (${config.model})`)
+  console.log(`PrintHelp: serviço em http://${config.host}:${config.port} (${config.model})`)
 })
