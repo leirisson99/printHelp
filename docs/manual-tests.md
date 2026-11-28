@@ -155,3 +155,13 @@ Preparar o serviço (`npm start` em `server/`) e o `service.json` (ver README). 
 | 6 | Parar o serviço e analisar | Mensagem em português; dá para tentar de novo | |
 | 7 | "Confirmar" e "Copiar" sem análise, durante e depois de uma falha | Funcionam normalmente | |
 | 8 | Renomear o `service.json` e abrir a prévia | "Analisar" desabilitado, com explicação | |
+
+## 014 - Guardar a análise junto da captura
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Analisar e clicar em "Confirmar"; repetir com "Copiar" | Em `captures/` há `<id>.png`, `<id>.json` e `<id>.analysis.json` | |
+| 2 | Abrir o `.analysis.json` | Traz `analysis`, `model` e `analyzedAt` | |
+| 3 | Analisar, desenhar e confirmar | A captura é salva sem `.analysis.json` | |
+| 4 | Confirmar sem analisar | Sem `.analysis.json` | |
+| 5 | Analisar e usar "Cancelar", "Refazer" ou fechar a prévia | Nenhum arquivo é criado | |

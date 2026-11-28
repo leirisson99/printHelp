@@ -3,6 +3,9 @@ import type { ServiceConfig } from './config'
 
 export const ANALYSIS_TIMEOUT_MS = 60_000
 
+/** The reply for the window, plus the model used, which only the main process keeps. */
+export type ServiceReply = AnalyzeReply & { model?: string }
+
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 const MESSAGES: Record<number, string> = {
@@ -33,7 +36,7 @@ export async function requestAnalysis(
   signal: AbortSignal,
   fetch: Fetch,
   timeoutMs = ANALYSIS_TIMEOUT_MS
-): Promise<AnalyzeReply> {
+): Promise<ServiceReply> {
   const timeout = AbortSignal.timeout(timeoutMs)
   try {
     const response = await fetch(new URL('v1/analyses', `${config.url}/`).href, {
@@ -49,9 +52,10 @@ export async function requestAnalysis(
       return failure(MESSAGES[response.status] ?? 'O serviço de análise falhou. Tente de novo.')
     }
 
-    const body = (await response.json()) as { analysis?: unknown }
+    const body = (await response.json()) as { analysis?: unknown; model?: unknown }
     if (!isAnalysis(body.analysis)) return failure('O serviço respondeu em um formato inválido.')
-    return { status: 'ok', analysis: body.analysis }
+    const model = typeof body.model === 'string' ? body.model : 'unknown'
+    return { status: 'ok', analysis: body.analysis, model }
   } catch (error) {
     if (signal.aborted) return { status: 'cancelled' }
     if (timeout.aborted) return failure('A análise demorou demais. Tente de novo.')

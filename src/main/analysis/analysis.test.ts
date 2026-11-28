@@ -83,7 +83,7 @@ describe('requestAnalysis', () => {
   it('posts the PNG with the credential and refuses redirects', async () => {
     const fetch = answer({ analysis })
 
-    expect(await request(fetch)).toEqual({ status: 'ok', analysis })
+    expect(await request(fetch)).toEqual({ status: 'ok', analysis, model: 'unknown' })
     const [url, init] = vi.mocked(fetch).mock.calls[0]
     expect(url).toBe('http://127.0.0.1:8787/v1/analyses')
     expect(init.redirect).toBe('error')
@@ -156,6 +156,20 @@ describe('createAnalysisSession', () => {
 
     expect(await first).toEqual({ status: 'cancelled' })
     expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the result only for the image that was analyzed', async () => {
+    const fetch = answer({ analysis, model: 'modelo' })
+    const session = createAnalysisSession(capture, original, config, fetch)
+    expect(session.resultFor(original)).toBeNull()
+
+    const reply = await session.analyze(undefined)
+
+    // The model stays in the main process
+    expect(reply).toEqual({ status: 'ok', analysis })
+    expect(session.resultFor(original)).toMatchObject({ analysis, model: 'modelo' })
+    expect(session.resultFor(original)?.analyzedAt).toEqual(expect.any(String))
+    expect(session.resultFor(Buffer.concat([original, Buffer.from('x')]))).toBeNull()
   })
 
   it('is unavailable without configuration', async () => {

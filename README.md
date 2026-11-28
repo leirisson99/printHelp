@@ -11,7 +11,7 @@ POC de um assistente de suporte com IA: o cliente captura a tela com a dúvida o
 
 A captura de tela e de janela no Windows/X11 está implementada, mas ainda não foi testada. A captura de área nesses sistemas ainda não existe.
 
-Os arquivos ficam em `~/.config/printhelp/captures/`: um PNG e um JSON por captura. Nada sai do computador, a não ser quando o cliente clica em **Analisar** e confirma o envio.
+Os arquivos ficam em `~/.config/printhelp/captures/`: um PNG e um JSON por captura. Quando o print foi analisado, há também um `<id>.analysis.json`. Nada sai do computador, a não ser quando o cliente clica em **Analisar** e confirma o envio.
 
 ## Instalar no Ubuntu
 

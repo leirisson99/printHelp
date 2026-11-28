@@ -6,7 +6,13 @@ import { createCaptureFlow } from './captureFlow'
 import { setupLifecycle } from './lifecycle'
 import { registerCaptureShortcut, runCaptureArg } from './shortcuts'
 import type { CaptureMode } from './capture/types'
-import { clearTemporaryCaptures, discardCapture, saveCapture, temporaryDir } from './storage'
+import {
+  clearTemporaryCaptures,
+  discardCapture,
+  saveAnalysis,
+  saveCapture,
+  temporaryDir
+} from './storage'
 import { createTray } from './tray'
 import { focusPreview, showPreview } from './windows/preview'
 
@@ -48,6 +54,7 @@ function onReady(): void {
     focusPreview,
     save: saveCapture,
     discard: discardCapture,
+    saveAnalysis,
     reportError
   })
 

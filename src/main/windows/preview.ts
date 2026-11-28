@@ -5,6 +5,7 @@ import { join } from 'path'
 import type { PreviewAction } from '../../shared/preview'
 import { loadServiceConfig } from '../analysis/config'
 import { createAnalysisSession } from '../analysis/session'
+import type { StoredAnalysis } from '../analysis/types'
 import { applyAnnotatedImage } from '../annotatedImage'
 import type { CaptureResult } from '../capture/types'
 import { registerPreviewHandlers } from '../ipc'
@@ -25,8 +26,14 @@ async function copyImage(png: Buffer): Promise<void> {
   await clipboard.write([new ClipboardItem({ 'image/png': blob })])
 }
 
+export interface PreviewResult {
+  action: PreviewAction
+  /** Only on confirm, when the saved image is the one that was analyzed. */
+  analysis: StoredAnalysis | null
+}
+
 /** Shows the capture and resolves once the window is gone. Closing it cancels. */
-export async function showPreview(capture: CaptureResult): Promise<PreviewAction> {
+export async function showPreview(capture: CaptureResult): Promise<PreviewResult> {
   const png = await readFile(capture.path)
   // net.fetch follows the system proxy settings
   const analysis = createAnalysisSession(
@@ -52,14 +59,14 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.once('ready-to-show', () => window.show())
 
-  return new Promise<PreviewAction>((resolve, reject) => {
-    let action: PreviewAction = 'cancel'
+  return new Promise<PreviewResult>((resolve, reject) => {
+    const result: PreviewResult = { action: 'cancel', analysis: null }
     let responded = false
 
     window.once('closed', () => {
       current = null
       analysis.cancel()
-      setTimeout(() => resolve(action), CLOSE_SETTLE_MS)
+      setTimeout(() => resolve(result), CLOSE_SETTLE_MS)
     })
 
     registerPreviewHandlers(
@@ -74,7 +81,7 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
       async (response, copyToClipboard, annotatedImage) => {
         if (responded) return
         responded = true
-        action = response
+        result.action = response
         let finalPng: Buffer = png
         if (response === 'confirm' && annotatedImage !== undefined) {
           try {
@@ -86,6 +93,7 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
             return
           }
         }
+        if (response === 'confirm') result.analysis = analysis.resultFor(finalPng)
         // Wayland only lets a focused app set the clipboard, so copy before closing
         if (response === 'confirm' && copyToClipboard) {
           await copyImage(finalPng).catch((error) => {
