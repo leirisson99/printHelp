@@ -104,3 +104,35 @@ button {
   resize: none;
   background: transparent;
 }
+
+.analysis {
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 8px 16px;
+  border-top: 1px solid rgb(128 128 128 / 40%);
+}
+
+.analysis p {
+  margin: 0 0 8px;
+}
+
+.analysis dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.analysis dt {
+  font-weight: 600;
+}
+
+.analysis dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.outdated {
+  color: #b26a00;
+}

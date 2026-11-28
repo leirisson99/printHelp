@@ -1,8 +1,10 @@
-import { BrowserWindow, clipboard, ClipboardItem } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, net } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import type { PreviewAction } from '../../shared/preview'
+import { loadServiceConfig } from '../analysis/config'
+import { createAnalysisSession } from '../analysis/session'
 import { applyAnnotatedImage } from '../annotatedImage'
 import type { CaptureResult } from '../capture/types'
 import { registerPreviewHandlers } from '../ipc'
@@ -26,6 +28,13 @@ async function copyImage(png: Buffer): Promise<void> {
 /** Shows the capture and resolves once the window is gone. Closing it cancels. */
 export async function showPreview(capture: CaptureResult): Promise<PreviewAction> {
   const png = await readFile(capture.path)
+  // net.fetch follows the system proxy settings
+  const analysis = createAnalysisSession(
+    capture,
+    png,
+    await loadServiceConfig(app.getPath('userData'), process.env),
+    (url, init) => net.fetch(url, init)
+  )
 
   const window = new BrowserWindow({
     width: 960,
@@ -49,6 +58,7 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
 
     window.once('closed', () => {
       current = null
+      analysis.cancel()
       setTimeout(() => resolve(action), CLOSE_SETTLE_MS)
     })
 
@@ -57,8 +67,10 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewAction
       {
         imageDataUrl: `data:image/png;base64,${png.toString('base64')}`,
         width: capture.metadata.width,
-        height: capture.metadata.height
+        height: capture.metadata.height,
+        analysisAvailable: analysis.available
       },
+      analysis,
       async (response, copyToClipboard, annotatedImage) => {
         if (responded) return
         responded = true

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PreviewAction } from '../../shared/preview'
+import AnalysisPanel from './AnalysisPanel'
 import AnnotationCanvas from './AnnotationCanvas'
 import {
   addShape,
@@ -14,6 +15,7 @@ import {
 import { exportAnnotatedPng } from './exportImage'
 import TextEditor, { type TextEdit } from './TextEditor'
 import { fontSize } from './textLayout'
+import { useAnalysis } from './useAnalysis'
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'arrow', label: 'Seta' },
@@ -39,6 +41,8 @@ function textShape(edit: TextEdit | null): Shape | null {
 
 function Preview(): React.JSX.Element {
   const [capture, setCapture] = useState<{ image: HTMLImageElement; size: Size } | null>(null)
+  const [analysisAvailable, setAnalysisAvailable] = useState(true)
+  const analysis = useAnalysis()
   const [tool, setTool] = useState<Tool>('arrow')
   const [color, setColor] = useState<string>(COLORS[0].value)
   const [history, setHistory] = useState(emptyHistory)
@@ -67,6 +71,7 @@ function Preview(): React.JSX.Element {
 
   useEffect(() => {
     window.api.preview.getData().then((data) => {
+      setAnalysisAvailable(data.analysisAvailable)
       const image = new Image()
       image.onload = () => setCapture({ image, size: { width: data.width, height: data.height } })
       image.src = data.imageDataUrl
@@ -109,7 +114,8 @@ function Preview(): React.JSX.Element {
       // The text field handles its own keys
       if (sent || textEditRef.current) return
       if (event.key === 'Escape') {
-        if (pendingDiscard) setPendingDiscard(null)
+        if (analysis.state.step === 'asking') analysis.back()
+        else if (pendingDiscard) setPendingDiscard(null)
         else askDiscard('cancel')
       } else if (event.ctrlKey && event.key.toLowerCase() === 'z') {
         event.preventDefault()
@@ -194,6 +200,16 @@ function Preview(): React.JSX.Element {
         />
       )}
 
+      <AnalysisPanel
+        state={analysis.state}
+        outdated={analysis.isOutdated(history.shapes)}
+        onSend={() => {
+          if (capture) void analysis.send(capture.image, capture.size, history.shapes)
+        }}
+        onBack={analysis.back}
+        onCancel={analysis.cancel}
+      />
+
       {error && (
         <p className="error" role="alert">
           {error}
@@ -212,9 +228,23 @@ function Preview(): React.JSX.Element {
         </footer>
       ) : (
         <footer>
-          <button disabled={cannotConfirm} onClick={() => confirm(true)}>
-            Copiar
-          </button>
+          <div className="buttons">
+            <button disabled={cannotConfirm} onClick={() => confirm(true)}>
+              Copiar
+            </button>
+            <button
+              disabled={
+                cannotConfirm ||
+                !analysisAvailable ||
+                analysis.state.step === 'asking' ||
+                analysis.state.step === 'running'
+              }
+              onClick={analysis.ask}
+            >
+              Analisar
+            </button>
+            {!analysisAvailable && <small>Análise não configurada neste computador.</small>}
+          </div>
           <div className="buttons">
             <button disabled={sent} onClick={() => askDiscard('cancel')}>
               Cancelar
