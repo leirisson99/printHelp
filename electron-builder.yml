@@ -6,7 +6,9 @@ directories:
 files:
   - '!**/.vscode/*'
   - '!src/*'
-  - '!{docs,scripts}/**'
+  # server/ is the backend: it never goes to the client's machine
+  - '!{docs,scripts,server}/**'
+  - '!vitest.config.mts'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,CLAUDE.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'

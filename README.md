@@ -56,6 +56,30 @@ npm run setup:linux-dev -- --remove
 
 O app de desenvolvimento e o instalado compartilham a instância única: feche um antes de abrir o outro.
 
+## Serviço de análise
+
+O backend que lê os prints com o Claude Haiku 5.5, via [OpenRouter](https://openrouter.ai), fica em `server/` (o modelo pode ser trocado por `PRINTHELP_MODEL`). O app ainda não o usa.
+
+```bash
+cd server
+npm install
+cp .env.example .env   # preencha OPENROUTER_API_KEY e PRINTHELP_TOKENS
+npm start
+```
+
+Enviar um print (cada chamada é cobrada na conta do OpenRouter):
+
+```bash
+curl -H "Authorization: Bearer SEU_TOKEN" -H "Content-Type: image/png" \
+  --data-binary @print.png http://127.0.0.1:8787/v1/analyses
+```
+
+Resposta: `analysis` (`tela`, `erro` com `mensagem` e `codigo` ou `null`, `contexto`), `model` e `usage`. Falhas devolvem `error.code` e `error.message`.
+
+O serviço não grava imagens e escuta só em `127.0.0.1`. O print passa pelo OpenRouter até o provedor do modelo; o pedido só aceita provedores sem retenção nem coleta de dados. Antes de expor na rede, coloque HTTPS na frente. O limite de pedidos fica em memória, então vale para uma única instância. Testes: `npm test` e `npm run typecheck` dentro de `server/`.
+
+## Comandos do app
+
 | Comando | O que faz |
 |---|---|
 | `npm run test` | Testes unitários |

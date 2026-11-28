@@ -10,14 +10,22 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 ## Etapas
 
 1. **Captura de tela** (pendente: Windows/X11)
-2. **Anotação** (setas, retângulos, círculos, texto, desfoque de dados sensíveis) ← ETAPA ATUAL (cards em `docs/fase-2/`)
-3. Leitura da imagem por LLM com visão (tela, erro, contexto)
+2. Anotação (setas, retângulos, círculos, texto, desfoque de dados sensíveis)
+3. **Leitura da imagem por LLM com visão** (tela, erro, contexto) ← ETAPA ATUAL (cards em `docs/fase-3/`)
 4. Base de conhecimento + RAG
 5. Chat do cliente + escalar para o suporte humano
 6. Lado interno: gerar tutoriais passo a passo em PDF
 7. Painel de métricas
 
 > Implemente apenas a etapa atual. Não adiante código das próximas etapas, mas mantenha as interfaces prontas para serem consumidas por elas.
+
+## Etapa 3: Leitura por LLM
+
+- A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita **só pelo serviço em `server/`**. O app nunca contém chave de API.
+- O pedido exige provedores sem retenção nem coleta de dados (`zdr`, `data_collection: deny`).
+- A imagem só sai do computador quando o cliente clica em "Analisar" e confirma o aviso. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.
+- É enviada a imagem final (com pixelado), nunca o original.
+- `server/` tem dependências próprias: `npm test`, `npm run typecheck` e `npm start` rodam dentro da pasta. O lint é o da raiz.
 
 ## Etapa 1: Captura de tela
 
