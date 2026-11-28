@@ -1,0 +1,178 @@
+import { useEffect, useState } from 'react'
+import type { HomeCaptureMode, HomeState } from '../../shared/home'
+import TitleBar from '../shared/TitleBar'
+import { Icon, type HomeIconName } from './icons'
+
+type Page = 'captures' | 'help' | 'settings'
+
+const PAGES: { id: Page; label: string; icon: HomeIconName }[] = [
+  { id: 'captures', label: 'Capturas', icon: 'captures' },
+  { id: 'help', label: 'Ajuda', icon: 'help' },
+  { id: 'settings', label: 'Configurações', icon: 'settings' }
+]
+
+const MODE_ICONS: Record<HomeCaptureMode, HomeIconName> = {
+  area: 'area',
+  window: 'window',
+  screen: 'screen'
+}
+
+const FIRST_ROW = 3
+
+function Captures({ state }: { state: HomeState }): React.JSX.Element {
+  const [all, setAll] = useState(false)
+  const shown = all ? state.recent : state.recent.slice(0, FIRST_ROW)
+
+  return (
+    <>
+      <header>
+        <h1>Nova captura</h1>
+        <p>Capture a tela do sistema onde está com dúvida ou erro.</p>
+      </header>
+
+      <div className="modes">
+        {state.modes.map(({ mode, label, hasShortcut }) => (
+          <button
+            key={mode}
+            className={hasShortcut ? 'mode primary' : 'mode'}
+            onClick={() => window.api.home.capture(mode)}
+          >
+            <Icon name={MODE_ICONS[mode]} />
+            <span className="mode-label">
+              <span>{label}</span>
+              {hasShortcut && <kbd>{state.shortcut}</kbd>}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {state.isWayland && (
+        <p className="notice">
+          <Icon name="info" />
+          Ubuntu (Wayland): a seleção de área ou janela usa a ferramenta nativa do GNOME.
+        </p>
+      )}
+
+      <section>
+        <div className="section-title">
+          <h2>Recentes</h2>
+          {state.recent.length > FIRST_ROW && (
+            <button className="link" onClick={() => setAll(!all)}>
+              {all ? 'Ver menos' : 'Ver todas'}
+            </button>
+          )}
+        </div>
+        {shown.length === 0 ? (
+          <p className="empty">
+            Nenhuma captura ainda. Use um dos botões acima ou o atalho {state.shortcut}.
+          </p>
+        ) : (
+          <ul className="recent">
+            {shown.map((capture) => (
+              <li key={capture.id}>
+                <button className="card" onClick={() => window.api.home.openCapture(capture.id)}>
+                  <span className="thumbnail">
+                    {capture.thumbnailDataUrl && <img src={capture.thumbnailDataUrl} alt="" />}
+                  </span>
+                  <strong>{capture.title}</strong>
+                  <span>{capture.meta}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+function Help({ state }: { state: HomeState }): React.JSX.Element {
+  return (
+    <>
+      <header>
+        <h1>Ajuda</h1>
+        <p>Como pedir ajuda sobre uma tela.</p>
+      </header>
+      <ol className="steps">
+        <li>Capture a tela com um dos botões em “Capturas” ou com o atalho {state.shortcut}.</li>
+        <li>Marque o problema e pixele os dados que não devem sair do computador.</li>
+        <li>Clique em “Pedir ajuda”, confira o aviso e envie.</li>
+        <li>Converse com o assistente. Ele ainda não consulta os manuais da empresa.</li>
+      </ol>
+      {state.isWayland && (
+        <p>
+          Se o atalho não funcionar, crie um em Configurações do GNOME → Teclado → Atalhos
+          personalizados, com o comando <code>printhelp --capture=area</code>.
+        </p>
+      )}
+    </>
+  )
+}
+
+function Settings({ state }: { state: HomeState }): React.JSX.Element {
+  return (
+    <>
+      <header>
+        <h1>Configurações</h1>
+        <p>Por enquanto, apenas para consulta.</p>
+      </header>
+      <dl className="settings">
+        <dt>Atalho de captura</dt>
+        <dd>{state.shortcut}</dd>
+        <dt>Ajuda por IA</dt>
+        <dd>{state.helpConfigured ? 'Configurada neste computador' : 'Não configurada'}</dd>
+        <dt>Pasta das capturas</dt>
+        <dd>
+          <code>{state.capturesFolder}</code>
+          <button onClick={() => window.api.home.openCapturesFolder()}>Abrir pasta</button>
+        </dd>
+      </dl>
+    </>
+  )
+}
+
+function Home(): React.JSX.Element {
+  const [state, setState] = useState<HomeState | null>(null)
+  const [page, setPage] = useState<Page>('captures')
+
+  useEffect(() => {
+    const load = (): void => {
+      window.api.home.getState().then(setState)
+    }
+    load()
+    return window.api.home.onChanged(load)
+  }, [])
+
+  return (
+    <div className="window">
+      <TitleBar title="PrintHelp" />
+      <div className="home">
+        <nav>
+          {PAGES.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              aria-current={page === id ? 'page' : undefined}
+              onClick={() => setPage(id)}
+            >
+              <Icon name={icon} />
+              {label}
+            </button>
+          ))}
+          {state && (
+            <div className="shortcut">
+              <span>Atalho de captura</span>
+              <kbd>{state.shortcut}</kbd>
+            </div>
+          )}
+        </nav>
+        <main>
+          {state && page === 'captures' && <Captures state={state} />}
+          {state && page === 'help' && <Help state={state} />}
+          {state && page === 'settings' && <Settings state={state} />}
+        </main>
+      </div>
+    </div>
+  )
+}
+
+export default Home

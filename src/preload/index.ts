@@ -1,9 +1,32 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import {
+  HOME_CAPTURE_CHANNEL,
+  HOME_CHANGED_CHANNEL,
+  HOME_OPEN_CAPTURE_CHANNEL,
+  HOME_OPEN_FOLDER_CHANNEL,
+  HOME_STATE_CHANNEL,
+  type HomeApi
+} from '../shared/home'
+import {
+  ATTACH_CANCEL_CHANNEL,
+  ATTACH_SEND_CHANNEL,
+  ATTACH_START_CHANNEL,
+  type AttachApi
+} from '../shared/attach'
+import { WINDOW_CLOSE_CHANNEL, WINDOW_MINIMIZE_CHANNEL, type WindowApi } from '../shared/window'
+import {
+  CHAT_COPY_SUMMARY_CHANNEL,
+  CHAT_SEND_CHANNEL,
+  CHAT_SNAPSHOT_CHANNEL,
+  CHAT_SUMMARY_CHANNEL,
+  type ChatApi
+} from '../shared/chat'
+import {
   PREVIEW_ANALYZE_CHANNEL,
   PREVIEW_CANCEL_ANALYSIS_CHANNEL,
   PREVIEW_DATA_CHANNEL,
   PREVIEW_RESPOND_CHANNEL,
+  PREVIEW_SAVE_IMAGE_CHANNEL,
   type PreviewApi
 } from '../shared/preview'
 
@@ -12,8 +35,40 @@ const preview: PreviewApi = {
   getData: () => ipcRenderer.invoke(PREVIEW_DATA_CHANNEL),
   analyze: (annotatedPng) => ipcRenderer.invoke(PREVIEW_ANALYZE_CHANNEL, annotatedPng),
   cancelAnalysis: () => ipcRenderer.send(PREVIEW_CANCEL_ANALYSIS_CHANNEL),
+  saveImage: (annotatedPng) => ipcRenderer.invoke(PREVIEW_SAVE_IMAGE_CHANNEL, annotatedPng),
   respond: (action, copyToClipboard, annotatedPng) =>
     ipcRenderer.send(PREVIEW_RESPOND_CHANNEL, action, copyToClipboard, annotatedPng)
 }
 
-contextBridge.exposeInMainWorld('api', { preview })
+const chat: ChatApi = {
+  getSnapshot: () => ipcRenderer.invoke(CHAT_SNAPSHOT_CHANNEL),
+  send: (text) => ipcRenderer.invoke(CHAT_SEND_CHANNEL, text),
+  getSummary: () => ipcRenderer.invoke(CHAT_SUMMARY_CHANNEL),
+  copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL)
+}
+
+const home: HomeApi = {
+  getState: () => ipcRenderer.invoke(HOME_STATE_CHANNEL),
+  capture: (mode) => ipcRenderer.send(HOME_CAPTURE_CHANNEL, mode),
+  openCapture: (id) => ipcRenderer.send(HOME_OPEN_CAPTURE_CHANNEL, id),
+  openCapturesFolder: () => ipcRenderer.send(HOME_OPEN_FOLDER_CHANNEL),
+  onChanged: (listener) => {
+    const handler = (): void => listener()
+    ipcRenderer.on(HOME_CHANGED_CHANNEL, handler)
+    return () => ipcRenderer.removeListener(HOME_CHANGED_CHANNEL, handler)
+  }
+}
+
+const windowControls: WindowApi = {
+  minimize: () => ipcRenderer.send(WINDOW_MINIMIZE_CHANNEL),
+  close: () => ipcRenderer.send(WINDOW_CLOSE_CHANNEL)
+}
+
+const attach: AttachApi = {
+  start: () => ipcRenderer.invoke(ATTACH_START_CHANNEL),
+  send: (annotatedPng) => ipcRenderer.invoke(ATTACH_SEND_CHANNEL, annotatedPng),
+  cancel: () => ipcRenderer.send(ATTACH_CANCEL_CHANNEL)
+}
+
+// The main process side only answers the window it was registered for
+contextBridge.exposeInMainWorld('api', { preview, chat, attach, home, window: windowControls })

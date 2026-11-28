@@ -53,6 +53,19 @@ describe('createCaptureFlow', () => {
     expect(deps.reportError).toHaveBeenCalledWith('A captura foi salva, mas a análise não.')
   })
 
+  it('signals the end of a flow once, not of a repeated request', async () => {
+    const finished = vi.fn()
+    const preview = vi.fn().mockResolvedValueOnce({ action: 'retake', analysis: null })
+    preview.mockResolvedValueOnce({ action: 'cancel', analysis: null })
+    const run = createCaptureFlow(setup({ preview, finished }))
+
+    const first = run('area')
+    await run('area')
+    expect(finished).not.toHaveBeenCalled()
+    await first
+    expect(finished).toHaveBeenCalledOnce()
+  })
+
   it('discards on cancel', async () => {
     const deps = setup({
       preview: vi.fn(async () => ({ action: 'cancel' as const, analysis: null }))

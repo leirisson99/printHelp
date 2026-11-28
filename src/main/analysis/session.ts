@@ -15,6 +15,7 @@ export interface AnalysisSession {
   cancel: () => void
   /** The last analysis, only if it was made on exactly this image. */
   resultFor: (png: Buffer) => StoredAnalysis | null
+  latest: () => StoredAnalysis | null
 }
 
 /** Analysis of one preview: at most one request at a time. */
@@ -62,6 +63,8 @@ export function createAnalysisSession(
       running?.abort()
       running = null
     },
+
+    latest: () => last?.stored ?? null,
 
     resultFor(png) {
       return last && last.image === hash(png) ? last.stored : null

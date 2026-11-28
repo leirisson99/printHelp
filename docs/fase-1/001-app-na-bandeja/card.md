@@ -10,7 +10,7 @@ O projeto é apenas o template do `electron-vite`: abre uma janela de demonstra�
 O app roda em segundo plano na bandeja do sistema, com uma única instância, sobre uma base segura e testável para os próximos cards.
 
 ## Critérios de aceite
-- [ ] CA1: ao iniciar, nenhuma janela é aberta e o ícone do PrintHelp aparece na bandeja.
+- [ ] CA1: ao iniciar, o ícone do PrintHelp aparece na bandeja. A janela principal abre, exceto quando o app é iniciado com `--capture` (alterado pelo card layout/021).
 - [ ] CA2: o menu da bandeja tem a opção "Sair", que encerra o processo.
 - [ ] CA3: fechar qualquer janela do app não encerra o processo.
 - [ ] CA4: abrir o app com ele já em execução não cria um segundo processo nem um segundo ícone; a segunda instância encerra sozinha.

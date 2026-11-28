@@ -6,11 +6,14 @@ interface Props {
   onSend: () => void
   onBack: () => void
   onCancel: () => void
+  onOpenChat: () => void
+  /** With the chat open, the sidebar already shows what was identified. */
+  chatOpen: boolean
 }
 
 function AnalysisPanel(props: Props): React.JSX.Element | null {
-  const { state, outdated, onSend, onBack, onCancel } = props
-  if (state.step === 'idle') return null
+  const { state, outdated, onSend, onBack, onCancel, onOpenChat, chatOpen } = props
+  if (state.step === 'idle' || (state.step === 'done' && !outdated && chatOpen)) return null
 
   return (
     <section className="analysis" aria-live="polite">
@@ -49,7 +52,7 @@ function AnalysisPanel(props: Props): React.JSX.Element | null {
         <>
           {outdated && (
             <p className="outdated">
-              Análise desatualizada: as marcações mudaram. Clique em “Analisar” para refazer.
+              Análise desatualizada: as marcações mudaram. Clique em “Pedir ajuda” para refazer.
             </p>
           )}
           <dl>
@@ -66,6 +69,11 @@ function AnalysisPanel(props: Props): React.JSX.Element | null {
             <dt>Contexto</dt>
             <dd>{state.analysis.contexto}</dd>
           </dl>
+          {!outdated && (
+            <div className="buttons doubt">
+              <button onClick={onOpenChat}>Tirar dúvida</button>
+            </div>
+          )}
         </>
       )}
     </section>

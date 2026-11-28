@@ -8,7 +8,10 @@ export default defineConfig({
   renderer: {
     build: {
       rollupOptions: {
-        input: { preview: resolve('src/renderer/preview/index.html') }
+        input: {
+          main: resolve('src/renderer/main/index.html'),
+          preview: resolve('src/renderer/preview/index.html')
+        }
       }
     },
     plugins: [react()]

@@ -7,7 +7,7 @@ import type { CaptureMetadata, CaptureResult } from './capture/types'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const capturesDir = (): string => join(app.getPath('userData'), 'captures')
+export const capturesDir = (): string => join(app.getPath('userData'), 'captures')
 const ANALYSIS_SUFFIX = '.analysis.json'
 const analysisPath = (id: string): string => join(capturesDir(), `${id}${ANALYSIS_SUFFIX}`)
 

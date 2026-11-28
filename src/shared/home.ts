@@ -1,0 +1,36 @@
+// Types shared by main, preload and renderer
+
+export type HomeCaptureMode = 'area' | 'screen' | 'window'
+
+export interface RecentCapture {
+  id: string
+  title: string
+  meta: string
+  thumbnailDataUrl: string
+}
+
+export interface HomeState {
+  isWayland: boolean
+  shortcut: string
+  /** Capture buttons available in this environment. */
+  modes: { mode: HomeCaptureMode; label: string; hasShortcut: boolean }[]
+  /** Newest first. */
+  recent: RecentCapture[]
+  helpConfigured: boolean
+  capturesFolder: string
+}
+
+export interface HomeApi {
+  getState: () => Promise<HomeState>
+  capture: (mode: HomeCaptureMode) => void
+  openCapture: (id: string) => void
+  openCapturesFolder: () => void
+  /** Called when the list of captures changes. */
+  onChanged: (listener: () => void) => () => void
+}
+
+export const HOME_STATE_CHANNEL = 'home:state'
+export const HOME_CAPTURE_CHANNEL = 'home:capture'
+export const HOME_OPEN_CAPTURE_CHANNEL = 'home:open-capture'
+export const HOME_OPEN_FOLDER_CHANNEL = 'home:open-folder'
+export const HOME_CHANGED_CHANNEL = 'home:changed'

@@ -11,6 +11,8 @@ export interface CaptureFlowDeps {
   discard: (capture: CaptureResult) => Promise<void>
   saveAnalysis: (id: string, analysis: StoredAnalysis) => Promise<void>
   reportError: (message: string) => void
+  /** Called once when a flow ends, whatever its outcome. */
+  finished?: () => void
 }
 
 /**
@@ -61,6 +63,7 @@ export function createCaptureFlow(deps: CaptureFlowDeps): (mode: CaptureMode) =>
       if (pending) await deps.discard(pending)
     } finally {
       running = false
+      deps.finished?.()
     }
   }
 }

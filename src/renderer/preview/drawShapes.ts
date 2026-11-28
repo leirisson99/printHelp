@@ -1,4 +1,4 @@
-import { strokeWidth, type Shape, type Size } from './annotations'
+import { stepNumber, stepRadius, strokeWidth, type Shape, type Size } from './annotations'
 import { blockSize, pixelate, pixelateRegion } from './pixelate'
 import { fitPosition, fontSize, wrapText } from './textLayout'
 
@@ -51,12 +51,33 @@ function drawText(context: CanvasRenderingContext2D, shape: Shape, size: Size): 
 
   context.lineWidth = Math.max(3, height / 5)
   // Yellow needs a dark outline; the other colors need a light one
-  context.strokeStyle = shape.color === '#ffc400' ? '#000' : '#fff'
+  context.strokeStyle = shape.color === '#eab308' ? '#000' : '#fff'
   context.fillStyle = shape.color
   lines.forEach((line, index) => {
     context.strokeText(line, x, y + index * lineHeight)
     context.fillText(line, x, y + index * lineHeight)
   })
+  context.restore()
+}
+
+/** Numbered circle, to show the order of things. */
+function drawStep(
+  context: CanvasRenderingContext2D,
+  shape: Shape,
+  number: number,
+  size: Size
+): void {
+  const radius = stepRadius(size)
+  context.save()
+  context.beginPath()
+  context.arc(shape.from.x, shape.from.y, radius, 0, Math.PI * 2)
+  context.fillStyle = shape.color
+  context.fill()
+  context.fillStyle = shape.color === '#eab308' ? '#000' : '#fff'
+  context.font = `bold ${radius}px sans-serif`
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(String(number), shape.from.x, shape.from.y)
   context.restore()
 }
 
@@ -70,18 +91,23 @@ export function drawAnnotations(
   context.clearRect(0, 0, size.width, size.height)
   context.drawImage(image, 0, 0, size.width, size.height)
 
-  const width = strokeWidth(size)
-  context.lineWidth = width
   context.lineCap = 'round'
   context.lineJoin = 'round'
 
-  for (const shape of shapes) {
+  for (const [index, shape] of shapes.entries()) {
     const { from, to } = shape
+    const width = strokeWidth(size, shape.thickness)
+    context.lineWidth = width
     context.strokeStyle = shape.color
     context.fillStyle = shape.color
 
     if (shape.tool === 'pixelate') {
       drawPixelation(context, shape, size)
+      continue
+    }
+
+    if (shape.tool === 'step') {
+      drawStep(context, shape, stepNumber(shapes, index), size)
       continue
     }
 

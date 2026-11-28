@@ -1,12 +1,32 @@
 import type { WebContents } from 'electron'
+import {
+  HOME_CAPTURE_CHANNEL,
+  HOME_OPEN_CAPTURE_CHANNEL,
+  HOME_OPEN_FOLDER_CHANNEL,
+  HOME_STATE_CHANNEL,
+  type HomeCaptureMode,
+  type HomeState
+} from '../shared/home'
+import { ATTACH_CANCEL_CHANNEL, ATTACH_SEND_CHANNEL, ATTACH_START_CHANNEL } from '../shared/attach'
+import { WINDOW_CLOSE_CHANNEL, WINDOW_MINIMIZE_CHANNEL } from '../shared/window'
+import {
+  CHAT_COPY_SUMMARY_CHANNEL,
+  CHAT_SEND_CHANNEL,
+  CHAT_SNAPSHOT_CHANNEL,
+  CHAT_SUMMARY_CHANNEL
+} from '../shared/chat'
 import type { AnalysisSession } from './analysis/session'
+import type { Attachments } from './chat/attachment'
+import type { ChatHost } from './chat/host'
 import {
   PREVIEW_ANALYZE_CHANNEL,
   PREVIEW_CANCEL_ANALYSIS_CHANNEL,
   PREVIEW_DATA_CHANNEL,
   PREVIEW_RESPOND_CHANNEL,
+  PREVIEW_SAVE_IMAGE_CHANNEL,
   type PreviewAction,
-  type PreviewData
+  type PreviewData,
+  type SaveImageResult
 } from '../shared/preview'
 
 const ACTIONS: readonly unknown[] = ['confirm', 'retake', 'cancel']
@@ -16,12 +36,75 @@ export function registerPreviewHandlers(
   contents: WebContents,
   data: PreviewData,
   analysis: AnalysisSession,
+  saveImage: (annotated: unknown) => Promise<SaveImageResult>,
   onRespond: (action: PreviewAction, copyToClipboard: boolean, annotatedImage: unknown) => void
 ): void {
   contents.ipc.handle(PREVIEW_DATA_CHANNEL, () => data)
   contents.ipc.handle(PREVIEW_ANALYZE_CHANNEL, (_, image: unknown) => analysis.analyze(image))
   contents.ipc.on(PREVIEW_CANCEL_ANALYSIS_CHANNEL, () => analysis.cancel())
+  contents.ipc.handle(PREVIEW_SAVE_IMAGE_CHANNEL, (_, image: unknown) => saveImage(image))
   contents.ipc.on(PREVIEW_RESPOND_CHANNEL, (_, action: unknown, copy: unknown, image: unknown) => {
     if (ACTIONS.includes(action)) onRespond(action as PreviewAction, copy === true, image)
   })
+}
+
+export function registerChatHandlers(
+  contents: WebContents,
+  chat: ChatHost,
+  copyText: (text: string) => Promise<void>
+): void {
+  contents.ipc.handle(CHAT_SUMMARY_CHANNEL, () => chat.summary(new Date()))
+  contents.ipc.handle(CHAT_COPY_SUMMARY_CHANNEL, async () => {
+    // Built here, so only the summary can be written to the clipboard
+    const summary = chat.summary(new Date())
+    if (!summary) return false
+    try {
+      await copyText(summary)
+      return true
+    } catch (error) {
+      console.error('[chat] Could not copy the summary', error)
+      return false
+    }
+  })
+  contents.ipc.handle(CHAT_SNAPSHOT_CHANNEL, () => chat.snapshot())
+  contents.ipc.handle(CHAT_SEND_CHANNEL, (_, text: unknown) => chat.send(text))
+}
+
+const CAPTURE_MODES: readonly unknown[] = ['area', 'screen', 'window']
+
+export function registerHomeHandlers(
+  contents: WebContents,
+  actions: {
+    state: () => Promise<HomeState>
+    capture: (mode: HomeCaptureMode) => void
+    openCapture: (id: string) => Promise<void>
+    openFolder: () => Promise<void>
+  }
+): void {
+  const report = (error: unknown): void => console.error('[home] Action failed', error)
+
+  contents.ipc.handle(HOME_STATE_CHANNEL, () => actions.state())
+  contents.ipc.on(HOME_CAPTURE_CHANNEL, (_, mode: unknown) => {
+    if (CAPTURE_MODES.includes(mode)) actions.capture(mode as HomeCaptureMode)
+  })
+  contents.ipc.on(HOME_OPEN_CAPTURE_CHANNEL, (_, id: unknown) => {
+    if (typeof id === 'string') actions.openCapture(id).catch(report)
+  })
+  contents.ipc.on(HOME_OPEN_FOLDER_CHANNEL, () => {
+    actions.openFolder().catch(report)
+  })
+}
+
+export function registerWindowControls(
+  contents: WebContents,
+  controls: { minimize: () => void; close: () => void }
+): void {
+  contents.ipc.on(WINDOW_MINIMIZE_CHANNEL, () => controls.minimize())
+  contents.ipc.on(WINDOW_CLOSE_CHANNEL, () => controls.close())
+}
+
+export function registerAttachHandlers(contents: WebContents, attachments: Attachments): void {
+  contents.ipc.handle(ATTACH_START_CHANNEL, () => attachments.start())
+  contents.ipc.handle(ATTACH_SEND_CHANNEL, (_, image: unknown) => attachments.send(image))
+  contents.ipc.on(ATTACH_CANCEL_CHANNEL, () => attachments.cancel())
 }

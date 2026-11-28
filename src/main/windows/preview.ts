@@ -1,14 +1,26 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, net } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, net, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
+import { setTimeout as delay } from 'timers/promises'
 import type { PreviewAction } from '../../shared/preview'
+import { requestAnalysis } from '../analysis/client'
 import { loadServiceConfig } from '../analysis/config'
+import { createAttachments } from '../chat/attachment'
 import { createAnalysisSession } from '../analysis/session'
 import type { StoredAnalysis } from '../analysis/types'
+import { requestChat } from '../chat/client'
+import { createChatHost } from '../chat/host'
 import { applyAnnotatedImage } from '../annotatedImage'
 import type { CaptureResult } from '../capture/types'
-import { registerPreviewHandlers } from '../ipc'
+import {
+  registerAttachHandlers,
+  registerChatHandlers,
+  registerPreviewHandlers,
+  registerWindowControls
+} from '../ipc'
+import { saveImageAs } from '../saveImageAs'
+import { discardCapture } from '../storage'
 import { secureWebPreferences } from './webPreferences'
 
 // Gives the compositor time to remove the window before another capture
@@ -33,31 +45,67 @@ export interface PreviewResult {
 }
 
 /** Shows the capture and resolves once the window is gone. Closing it cancels. */
-export async function showPreview(capture: CaptureResult): Promise<PreviewResult> {
+export async function showPreview(
+  capture: CaptureResult,
+  /** Takes one more capture, to be added to the conversation. */
+  captureAnother: () => Promise<CaptureResult | null>
+): Promise<PreviewResult> {
   const png = await readFile(capture.path)
+  const config = await loadServiceConfig(app.getPath('userData'), process.env)
   // net.fetch follows the system proxy settings
-  const analysis = createAnalysisSession(
-    capture,
-    png,
-    await loadServiceConfig(app.getPath('userData'), process.env),
-    (url, init) => net.fetch(url, init)
+  const fetch = (url: string, init: RequestInit): Promise<Response> => net.fetch(url, init)
+  const analysis = createAnalysisSession(capture, png, config, fetch)
+  // The chat gets the text of the analysis, never the image
+  const chat = createChatHost(
+    () => analysis.latest()?.analysis ?? null,
+    async (context, messages, signal) =>
+      config
+        ? requestChat(config, context, messages, signal, fetch)
+        : { status: 'error', message: 'O chat não está configurado.' }
   )
+  const { workAreaSize } = screen.getPrimaryDisplay()
 
   const window = new BrowserWindow({
-    width: 960,
-    height: 700,
-    minWidth: 520,
-    minHeight: 360,
+    // Room for the image and the chat sidebar
+    width: Math.min(1200, workAreaSize.width),
+    height: Math.min(760, workAreaSize.height),
+    minWidth: 860,
+    minHeight: 480,
     title: 'PrintHelp - Pré-visualização',
     show: false,
+    // Own title bar, drawn by the page
+    frame: false,
     autoHideMenuBar: true,
     webPreferences: secureWebPreferences(join(__dirname, '../preload/index.js'))
   })
   current = window
 
+  registerWindowControls(window.webContents, {
+    minimize: () => window.minimize(),
+    close: () => window.close()
+  })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.once('ready-to-show', () => window.show())
+
+  const attachments = createAttachments({
+    capture: async () => {
+      // The window must not appear in the new capture
+      window.hide()
+      try {
+        await delay(CLOSE_SETTLE_MS)
+        return await captureAnother()
+      } finally {
+        if (!window.isDestroyed()) window.show()
+      }
+    },
+    discard: discardCapture,
+    analyze: async (image, signal) =>
+      config
+        ? requestAnalysis(config, image, signal, fetch)
+        : { status: 'error', message: 'A análise não está configurada.' },
+    say: (text) => chat.send(text)
+  })
 
   return new Promise<PreviewResult>((resolve, reject) => {
     const result: PreviewResult = { action: 'cancel', analysis: null }
@@ -66,18 +114,37 @@ export async function showPreview(capture: CaptureResult): Promise<PreviewResult
     window.once('closed', () => {
       current = null
       analysis.cancel()
+      chat.cancel()
+      attachments.cancel()
       setTimeout(() => resolve(result), CLOSE_SETTLE_MS)
     })
 
+    registerChatHandlers(window.webContents, chat, (text) => clipboard.writeText(text))
+    registerAttachHandlers(window.webContents, attachments)
     registerPreviewHandlers(
       window.webContents,
       {
         imageDataUrl: `data:image/png;base64,${png.toString('base64')}`,
         width: capture.metadata.width,
         height: capture.metadata.height,
+        info: {
+          mode: capture.metadata.mode,
+          capturedAt: capture.metadata.capturedAt,
+          sessionType: capture.metadata.sessionType,
+          windowTitle: capture.metadata.windowTitle
+        },
         analysisAvailable: analysis.available
       },
       analysis,
+      (annotated) =>
+        saveImageAs(capture, png, annotated, app.getPath('pictures'), async (defaultPath) => {
+          const { canceled, filePath } = await dialog.showSaveDialog(window, {
+            title: 'Salvar imagem',
+            defaultPath,
+            filters: [{ name: 'Imagem PNG', extensions: ['png'] }]
+          })
+          return canceled ? null : filePath
+        }),
       async (response, copyToClipboard, annotatedImage) => {
         if (responded) return
         responded = true

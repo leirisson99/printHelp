@@ -11,13 +11,19 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 
 1. **Captura de tela** (pendente: Windows/X11)
 2. Anotação (setas, retângulos, círculos, texto, desfoque de dados sensíveis)
-3. **Leitura da imagem por LLM com visão** (tela, erro, contexto) ← ETAPA ATUAL (cards em `docs/fase-3/`)
-4. Base de conhecimento + RAG
-5. Chat do cliente + escalar para o suporte humano
+3. Leitura da imagem por LLM com visão (tela, erro, contexto) (pendente: medir qualidade, card 012)
+4. Base de conhecimento + RAG (adiada para depois do chat)
+5. **Chat do cliente + escalar para o suporte humano** ← ETAPA ATUAL (cards em `docs/fase-5/`)
 6. Lado interno: gerar tutoriais passo a passo em PDF
 7. Painel de métricas
 
 > Implemente apenas a etapa atual. Não adiante código das próximas etapas, mas mantenha as interfaces prontas para serem consumidas por elas.
+
+## Etapa 5: Chat
+
+- Ainda não há base de conhecimento: o assistente **não pode inventar** menus, botões ou passos do sistema do cliente. Quando não souber, diz isso e indica o suporte.
+- O chat recebe a análise do print, nunca a imagem. A conversa não é gravada, nem no serviço nem no app.
+- Mesmas regras de privacidade da Etapa 3 (só pelo serviço, provedores sem retenção).
 
 ## Etapa 3: Leitura por LLM
 
