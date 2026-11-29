@@ -26,14 +26,10 @@ describe('describeCapture', () => {
 
 describe('captureButtons', () => {
   it('merges area and window on Wayland', () => {
-    expect(captureButtons(true).map((item) => item.label)).toEqual([
-      'Área ou janela',
-      'Tela inteira'
-    ])
+    expect(captureButtons(true).map((item) => item.label)).toEqual(['Área ou janela'])
     expect(captureButtons(false).map((item) => item.label)).toEqual([
       'Área selecionada',
-      'Janela ativa',
-      'Tela inteira'
+      'Janela ativa'
     ])
   })
 })

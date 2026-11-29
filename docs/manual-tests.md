@@ -396,3 +396,11 @@ Os passos dos itens anteriores que mencionam o aviso de envio deixam de valer.
 | 2 | Cancelar durante a espera | Volta ao editor | |
 | 3 | Parar a API e "Pedir ajuda" | Volta ao editor com a mensagem de erro | |
 | 4 | Perguntar na aba "Ajuda" | Envia sem pedir confirmação | |
+
+## Sem botão de tela inteira
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Abrir a tela inicial e a bandeja | Não há "Tela inteira"; os testes anteriores desse botão deixam de valer | |
+| 2 | "Capturar tela" na aba "Ajuda" | Abre a seleção de área do GNOME | |
+| 3 | `printhelp --capture=screen` | A captura de tela inteira continua funcionando, com um ou dois monitores | |

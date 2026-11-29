@@ -17,10 +17,10 @@ export function captureMenuItems(isWayland: boolean): CaptureMenuItem[] {
     mode,
     hasShortcut: mode === 'area'
   })
-  const screen = item('Capturar tela inteira', 'screen')
-  if (isWayland) return [item('Capturar área ou janela', 'area'), screen]
+  // Full screen has no button: it is only reachable with --capture=screen
+  if (isWayland) return [item('Capturar área ou janela', 'area')]
 
-  return [item('Capturar área', 'area'), item('Capturar janela', 'window'), screen]
+  return [item('Capturar área', 'area'), item('Capturar janela', 'window')]
 }
 
 const MODE_NAMES: Record<CaptureMode, string> = {

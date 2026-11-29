@@ -75,4 +75,29 @@ describe('PortalProvider', () => {
 
     await expect(new PortalProvider(dir).captureArea()).rejects.toThrow('response 2')
   })
+
+  it('opens the GNOME UI when the direct screen capture is refused', async () => {
+    const source = join(dir, 'shot.png')
+    await writeFile(source, PNG)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(requestScreenshot)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('response 2'))
+      .mockResolvedValueOnce(pathToFileURL(source).href)
+
+    const result = await new PortalProvider(join(dir, 'tmp')).captureScreen()
+
+    expect(vi.mocked(requestScreenshot).mock.calls).toEqual([[false], [true]])
+    expect(result?.metadata.mode).toBe('screen')
+  })
+
+  it('treats cancelling in that UI as a cancel, not an error', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(requestScreenshot)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('response 2'))
+      .mockResolvedValueOnce(null)
+
+    expect(await new PortalProvider(dir).captureScreen()).toBeNull()
+  })
 })

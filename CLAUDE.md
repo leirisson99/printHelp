@@ -43,7 +43,7 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 ## Etapa 1: Captura de tela
 
 ### Escopo
-- Modos: **área selecionada** (principal), **janela ativa**, **tela inteira**
+- Modos: **área selecionada** (principal), **janela ativa**, **tela inteira** (sem botão na interface nem item na bandeja; só por `--capture=screen`)
 - Gatilhos: atalho global, menu da bandeja (Tray) e argumento de CLI `--capture[=area|screen|window]`
 - App roda em segundo plano na bandeja, com instância única (`app.requestSingleInstanceLock()`)
 - Janela de pré-visualização: Confirmar / Refazer / Cancelar
@@ -114,6 +114,7 @@ Seleção do provider em `capture/index.ts`:
 - Escutar o sinal `Response(u response, a{sv} results)` em `org.freedesktop.portal.Request`
   - `response === 0` → sucesso, PNG em `results.uri` (`file://...`)
   - `1` → cancelado (retornar `null`); `2` → erro
+- Tela inteira: se o modo direto for recusado (o GNOME só pede a permissão a um app em foco, e a janela já foi escondida), cair no modo interativo
 - Copiar o arquivo do portal para `captures/` (não depender do local original)
 - `captureWindow()` no Wayland: usar o modo interativo (o usuário escolhe pela UI do GNOME)
 

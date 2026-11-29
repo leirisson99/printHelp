@@ -3,13 +3,13 @@ import { captureMenuItems, formatWhen, lastCaptureLabel } from './trayMenu'
 
 describe('captureMenuItems', () => {
   it('has no separate window item on Wayland', () => {
-    expect(captureMenuItems(true).map((item) => item.mode)).toEqual(['area', 'screen'])
+    expect(captureMenuItems(true).map((item) => item.mode)).toEqual(['area'])
   })
 
-  it('offers the three modes elsewhere, with the shortcut on the area one', () => {
+  it('offers area and window elsewhere, with the shortcut on the area one', () => {
     const items = captureMenuItems(false)
 
-    expect(items.map((item) => item.mode)).toEqual(['area', 'window', 'screen'])
+    expect(items.map((item) => item.mode)).toEqual(['area', 'window'])
     expect(items.filter((item) => item.hasShortcut).map((item) => item.mode)).toEqual(['area'])
   })
 })
