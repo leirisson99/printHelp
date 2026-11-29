@@ -28,6 +28,8 @@ const CLOSE_SETTLE_MS = 300
 
 let current: BrowserWindow | null = null
 
+export const hasPreview = (): boolean => current !== null
+
 export function focusPreview(): void {
   current?.show()
   current?.focus()
@@ -48,7 +50,9 @@ export interface PreviewResult {
 export async function showPreview(
   capture: CaptureResult,
   /** Takes one more capture, to be added to the conversation. */
-  captureAnother: () => Promise<CaptureResult | null>
+  captureAnother: () => Promise<CaptureResult | null>,
+  /** The main window, for the "Início" button. */
+  home: { open: () => void; changed: () => void }
 ): Promise<PreviewResult> {
   const png = await readFile(capture.path)
   const config = await loadServiceConfig(app.getPath('userData'), process.env)
@@ -82,11 +86,13 @@ export async function showPreview(
 
   registerWindowControls(window.webContents, {
     minimize: () => window.minimize(),
-    close: () => window.close()
+    close: () => window.close(),
+    openHome: () => home.open()
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.once('ready-to-show', () => window.show())
+  home.changed()
 
   const attachments = createAttachments({
     capture: async () => {
@@ -113,6 +119,7 @@ export async function showPreview(
 
     window.once('closed', () => {
       current = null
+      home.changed()
       analysis.cancel()
       chat.cancel()
       attachments.cancel()

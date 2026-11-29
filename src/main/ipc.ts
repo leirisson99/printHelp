@@ -3,12 +3,17 @@ import {
   HOME_CAPTURE_CHANNEL,
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
+  HOME_RESUME_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeCaptureMode,
   type HomeState
 } from '../shared/home'
 import { ATTACH_CANCEL_CHANNEL, ATTACH_SEND_CHANNEL, ATTACH_START_CHANNEL } from '../shared/attach'
-import { WINDOW_CLOSE_CHANNEL, WINDOW_MINIMIZE_CHANNEL } from '../shared/window'
+import {
+  WINDOW_CLOSE_CHANNEL,
+  WINDOW_HOME_CHANNEL,
+  WINDOW_MINIMIZE_CHANNEL
+} from '../shared/window'
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
   CHAT_SEND_CHANNEL,
@@ -79,6 +84,7 @@ export function registerHomeHandlers(
     capture: (mode: HomeCaptureMode) => void
     openCapture: (id: string) => Promise<void>
     openFolder: () => Promise<void>
+    resume: () => void
   }
 ): void {
   const report = (error: unknown): void => console.error('[home] Action failed', error)
@@ -90,6 +96,7 @@ export function registerHomeHandlers(
   contents.ipc.on(HOME_OPEN_CAPTURE_CHANNEL, (_, id: unknown) => {
     if (typeof id === 'string') actions.openCapture(id).catch(report)
   })
+  contents.ipc.on(HOME_RESUME_CHANNEL, () => actions.resume())
   contents.ipc.on(HOME_OPEN_FOLDER_CHANNEL, () => {
     actions.openFolder().catch(report)
   })
@@ -97,10 +104,11 @@ export function registerHomeHandlers(
 
 export function registerWindowControls(
   contents: WebContents,
-  controls: { minimize: () => void; close: () => void }
+  controls: { minimize: () => void; close: () => void; openHome?: () => void }
 ): void {
   contents.ipc.on(WINDOW_MINIMIZE_CHANNEL, () => controls.minimize())
   contents.ipc.on(WINDOW_CLOSE_CHANNEL, () => controls.close())
+  contents.ipc.on(WINDOW_HOME_CHANNEL, () => controls.openHome?.())
 }
 
 export function registerAttachHandlers(contents: WebContents, attachments: Attachments): void {

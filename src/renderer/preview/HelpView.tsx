@@ -14,7 +14,6 @@ interface Props {
   image: HTMLImageElement
   size: Size
   shapes: Shape[]
-  onBack: () => void
   /** Tells the preview that closing the window would now lose a conversation. */
   onStarted: () => void
 }
@@ -208,9 +207,6 @@ function HelpView(props: Props): React.JSX.Element {
             </dd>
           </div>
         </dl>
-        <button className="ghost" onClick={props.onBack}>
-          Voltar ao editor
-        </button>
       </aside>
 
       <section className="chat" aria-label="Conversa">

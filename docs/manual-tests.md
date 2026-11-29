@@ -280,3 +280,14 @@ Substitui a barra lateral de chat dos roteiros 016: o chat agora ocupa a janela,
 | 7 | No chat, botão de captura ao lado do campo e selecionar uma área | A janela some só durante a captura e volta com a nova imagem; a conversa continua | |
 | 8 | Pixelar e "Enviar para a conversa" | A imagem pixelada aparece no chat e o assistente responde sobre ela | |
 | 9 | Cancelar a seleção do GNOME, e depois cancelar a nova imagem | Volta ao chat sem enviar nada | |
+
+## Navegação entre as telas
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Na conferência, no editor e na ajuda, clicar em "Início" | A tela inicial abre e a captura continua aberta | |
+| 2 | Na tela inicial, "Voltar para a captura" | A janela da captura vem para a frente | |
+| 3 | No editor, "Voltar" e depois "Confirmar" | Vai para a conferência e volta com as marcações | |
+| 4 | Na ajuda, "Voltar ao editor" | O editor volta e a conversa é mantida | |
+| 5 | Com marcações, "Cancelar", "Refazer" ou Esc na conferência | Pergunta antes de descartar | |
+| 6 | Fechar a captura | O aviso some da tela inicial | |

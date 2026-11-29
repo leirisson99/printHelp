@@ -25,6 +25,15 @@ function Captures({ state }: { state: HomeState }): React.JSX.Element {
 
   return (
     <>
+      {state.captureInProgress && (
+        <div className="resume">
+          <span>Você tem uma captura em andamento.</span>
+          <button className="primary" onClick={() => window.api.home.resumeCapture()}>
+            Voltar para a captura
+          </button>
+        </div>
+      )}
+
       <header>
         <h1>Nova captura</h1>
         <p>Capture a tela do sistema onde está com dúvida ou erro.</p>

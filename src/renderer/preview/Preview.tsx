@@ -227,7 +227,10 @@ function Preview(): React.JSX.Element {
         return
       }
       if (step === 'review') {
-        if (event.key === 'Escape') discard('cancel')
+        if (event.key === 'Escape') {
+          if (pending) setPending(null)
+          else askDiscard('cancel')
+        }
         return
       }
       // Typing in the chat must not close the preview or undo annotations
@@ -263,6 +266,24 @@ function Preview(): React.JSX.Element {
               : 'Anotar captura'
         }
         onClose={() => !sent && askDiscard('cancel')}
+        onHome={() => window.api.window.openHome()}
+        back={
+          step === 'review'
+            ? undefined
+            : chat.open
+              ? {
+                  label: 'Voltar ao editor',
+                  onClick: () => setChat((current) => ({ ...current, open: false }))
+                }
+              : {
+                  label: 'Voltar',
+                  onClick: () => {
+                    setPending(null)
+                    setSelected(null)
+                    setStep('review')
+                  }
+                }
+        }
       />
       {step === 'review' && (
         <ReviewStep
@@ -272,8 +293,8 @@ function Preview(): React.JSX.Element {
           copy={copyOnSave}
           disabled={sent}
           onCopy={setCopyOnSave}
-          onCancel={() => discard('cancel')}
-          onRetake={() => discard('retake')}
+          onCancel={() => askDiscard('cancel')}
+          onRetake={() => askDiscard('retake')}
           onConfirm={() => setStep('edit')}
         />
       )}
@@ -483,13 +504,12 @@ function Preview(): React.JSX.Element {
           image={capture.image}
           size={capture.size}
           shapes={history.shapes}
-          onBack={() => setChat((current) => ({ ...current, open: false }))}
           onStarted={() => setChat((current) => ({ ...current, started: true }))}
         />
       )}
 
-      {/* The help view has no editor footer for the question before discarding */}
-      {chat.open && pending && (
+      {/* Outside the editor there is no footer of its own for this question */}
+      {(chat.open || step === 'review') && pending && (
         <footer>
           <span>{pending.message}</span>
           <div className="buttons">

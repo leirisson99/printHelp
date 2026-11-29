@@ -17,6 +17,8 @@ export interface HomeState {
   /** Newest first. */
   recent: RecentCapture[]
   helpConfigured: boolean
+  /** True while a capture window is open. */
+  captureInProgress: boolean
   capturesFolder: string
 }
 
@@ -25,6 +27,8 @@ export interface HomeApi {
   capture: (mode: HomeCaptureMode) => void
   openCapture: (id: string) => void
   openCapturesFolder: () => void
+  /** Returns to the capture window that is open. */
+  resumeCapture: () => void
   /** Called when the list of captures changes. */
   onChanged: (listener: () => void) => () => void
 }
@@ -34,3 +38,4 @@ export const HOME_CAPTURE_CHANNEL = 'home:capture'
 export const HOME_OPEN_CAPTURE_CHANNEL = 'home:open-capture'
 export const HOME_OPEN_FOLDER_CHANNEL = 'home:open-folder'
 export const HOME_CHANGED_CHANNEL = 'home:changed'
+export const HOME_RESUME_CHANNEL = 'home:resume'

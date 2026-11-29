@@ -16,6 +16,8 @@ export interface HomeOptions {
   isWayland: boolean
   shortcut: string
   onCapture: (mode: CaptureMode) => void
+  /** The capture window, if one is open. */
+  capture: { isOpen: () => boolean; focus: () => void }
 }
 
 let current: BrowserWindow | null = null
@@ -44,6 +46,7 @@ async function state(options: HomeOptions): Promise<HomeState> {
     shortcut: options.shortcut,
     modes: captureButtons(options.isWayland),
     recent: await recentCaptures(),
+    captureInProgress: options.capture.isOpen(),
     helpConfigured: (await loadServiceConfig(app.getPath('userData'), process.env)) !== null,
     capturesFolder: capturesDir()
   }
@@ -86,6 +89,7 @@ export function showHome(options: HomeOptions): void {
   registerHomeHandlers(window.webContents, {
     state: () => state(options),
     capture: options.onCapture,
+    resume: () => options.capture.focus(),
     openCapture: async (id) => {
       // Only ids of saved captures reach the file system
       const capture = await getCapture(id)

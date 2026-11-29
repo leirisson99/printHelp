@@ -23,7 +23,7 @@ import {
 } from './storage'
 import { createTray, setTrayMenu } from './tray'
 import { hideHome, notifyHomeChanged, showHome, type HomeOptions } from './windows/home'
-import { focusPreview, showPreview } from './windows/preview'
+import { focusPreview, hasPreview, showPreview } from './windows/preview'
 
 async function refreshTray(): Promise<void> {
   notifyHomeChanged()
@@ -80,7 +80,20 @@ function onReady(): void {
       }
     },
     preview: (result) =>
-      showPreview(result, async () => (provider ? provider.captureArea() : null)),
+      showPreview(
+        result,
+        async () => {
+          if (!provider) return null
+          // The main window may have been opened from the capture window
+          const restore = hideHome()
+          try {
+            return await provider.captureArea()
+          } finally {
+            restore?.()
+          }
+        },
+        { open: () => openHome(), changed: notifyHomeChanged }
+      ),
     focusPreview,
     save: async (result) => {
       await saveCapture(result)
@@ -101,7 +114,12 @@ function onReady(): void {
   capture = (mode) => void startCapture(mode)
   const shortcut = CAPTURE_AREA_SHORTCUT.replace('Control', 'Ctrl')
   const isWayland = provider?.name === 'portal'
-  const home: HomeOptions = { isWayland, shortcut, onCapture: capture }
+  const home: HomeOptions = {
+    isWayland,
+    shortcut,
+    onCapture: capture,
+    capture: { isOpen: hasPreview, focus: focusPreview }
+  }
   openHome = () => showHome(home)
 
   createTray({ icon, isWayland, shortcut, onCapture: capture, onOpen: openHome })

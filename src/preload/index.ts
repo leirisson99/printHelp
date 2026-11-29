@@ -4,6 +4,7 @@ import {
   HOME_CHANGED_CHANNEL,
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
+  HOME_RESUME_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeApi
 } from '../shared/home'
@@ -13,7 +14,12 @@ import {
   ATTACH_START_CHANNEL,
   type AttachApi
 } from '../shared/attach'
-import { WINDOW_CLOSE_CHANNEL, WINDOW_MINIMIZE_CHANNEL, type WindowApi } from '../shared/window'
+import {
+  WINDOW_CLOSE_CHANNEL,
+  WINDOW_HOME_CHANNEL,
+  WINDOW_MINIMIZE_CHANNEL,
+  type WindowApi
+} from '../shared/window'
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
   CHAT_SEND_CHANNEL,
@@ -52,6 +58,7 @@ const home: HomeApi = {
   capture: (mode) => ipcRenderer.send(HOME_CAPTURE_CHANNEL, mode),
   openCapture: (id) => ipcRenderer.send(HOME_OPEN_CAPTURE_CHANNEL, id),
   openCapturesFolder: () => ipcRenderer.send(HOME_OPEN_FOLDER_CHANNEL),
+  resumeCapture: () => ipcRenderer.send(HOME_RESUME_CHANNEL),
   onChanged: (listener) => {
     const handler = (): void => listener()
     ipcRenderer.on(HOME_CHANGED_CHANNEL, handler)
@@ -61,7 +68,8 @@ const home: HomeApi = {
 
 const windowControls: WindowApi = {
   minimize: () => ipcRenderer.send(WINDOW_MINIMIZE_CHANNEL),
-  close: () => ipcRenderer.send(WINDOW_CLOSE_CHANNEL)
+  close: () => ipcRenderer.send(WINDOW_CLOSE_CHANNEL),
+  openHome: () => ipcRenderer.send(WINDOW_HOME_CHANNEL)
 }
 
 const attach: AttachApi = {

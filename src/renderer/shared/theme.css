@@ -137,6 +137,14 @@ button:disabled {
   -webkit-app-region: no-drag;
 }
 
+.titlebar-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 16px;
+  margin-right: auto;
+  -webkit-app-region: no-drag;
+}
+
 .titlebar button {
   display: flex;
   align-items: center;
@@ -158,4 +166,19 @@ button:disabled {
 .titlebar button.close:hover:not(:disabled) {
   background: var(--danger);
   color: var(--surface);
+}
+
+.titlebar-nav button {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.titlebar-buttons {
+  margin-left: auto;
+}
+
+.titlebar-name svg + * {
+  margin: 0;
 }
