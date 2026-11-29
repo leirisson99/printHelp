@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatTime, type ChatFaq, type ChatMessage } from '../../shared/chat'
+import { useTypewriter } from './useTypewriter'
 
 function Faq({ faq }: { faq: ChatFaq }): React.JSX.Element {
   return (
@@ -23,22 +24,64 @@ interface MessageProps {
   onAsk: ((question: string) => void) | null
   /** False while the conversation is off screen: the players are removed so nothing keeps playing. */
   active: boolean
+  /** Reveals a just received answer little by little; null shows it whole. */
+  typing: { from: number; onGrow: () => void; onDone: () => void } | null
+}
+
+/** The first `count` items of the lists, taken in order: all of one list before the next. */
+function revealedParts<T extends Record<string, unknown[]>>(lists: T, count: number): T {
+  let before = 0
+  return Object.fromEntries(
+    Object.entries(lists).map(([name, list]) => {
+      const shown = list.slice(0, Math.max(0, count - before))
+      before += list.length
+      return [name, shown]
+    })
+  ) as T
 }
 
 /** The text of a message and, with the own API, everything that came with it. */
-export default function Message({ message, onAsk, active }: MessageProps): React.JSX.Element {
-  const { role, content, avisos = [], passos = [], bomSaber = [] } = message
-  const { momentos = [], faq, faqsRelacionados = [], perguntas = [] } = message
+export default function Message(props: MessageProps): React.JSX.Element {
+  const { message, onAsk, active, typing } = props
+  const { role, content, faq } = message
+  const all = {
+    avisos: message.avisos ?? [],
+    passos: message.passos ?? [],
+    bomSaber: message.bomSaber ?? [],
+    momentos: message.momentos ?? [],
+    faqs: faq ? [faq] : [],
+    faqsRelacionados: message.faqsRelacionados ?? [],
+    perguntas: message.perguntas ?? []
+  }
   const [videoFailed, setVideoFailed] = useState(false)
-  const lists = [avisos, passos, bomSaber, momentos, faqsRelacionados, perguntas]
-  if (!faq && lists.every((list) => list.length === 0)) return <p className={role}>{content}</p>
+  const parts = Object.values(all).reduce((total, list) => total + list.length, 0)
+  const total = content.length + parts
+  const typed = useTypewriter(total, content.length, typing ? typing.from : total)
+  const count = typing ? typed : total
+
+  const onGrow = typing?.onGrow
+  const onDone = typing?.onDone
+  useEffect(() => {
+    onGrow?.()
+    if (count >= total) onDone?.()
+    // Only a new unit on screen counts, not new callbacks
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, total])
+
+  const text = content.slice(0, count)
+  if (parts === 0) return <p className={role}>{text}</p>
+
+  // Parts come after the text, one at a time, in the order they are shown
+  const visible = revealedParts(all, Math.max(0, count - content.length))
+  const { avisos, passos, bomSaber, momentos, faqsRelacionados, perguntas } = visible
+  const shownFaq = visible.faqs[0]
 
   const openVideo = async (url: string): Promise<void> => {
     setVideoFailed(!(await window.api.chat.openVideo(url)))
   }
   return (
     <div className="answer">
-      <p>{content}</p>
+      <p>{text}</p>
       {avisos.length > 0 && (
         <>
           <h3>Antes de começar</h3>
@@ -89,7 +132,8 @@ export default function Message({ message, onAsk, active }: MessageProps): React
                     src={embed}
                     title={titulo}
                     loading="lazy"
-                    allow="autoplay; encrypted-media"
+                    // Without "autoplay": a video only starts when the client presses play
+                    allow="encrypted-media"
                     // No popups and no navigation of the app window
                     sandbox="allow-scripts allow-same-origin allow-presentation"
                   />
@@ -104,10 +148,10 @@ export default function Message({ message, onAsk, active }: MessageProps): React
           {videoFailed && <span role="alert">Não foi possível abrir o vídeo.</span>}
         </>
       )}
-      {faq && (
+      {shownFaq && (
         <>
           <h3>FAQ</h3>
-          <Faq faq={faq} />
+          <Faq faq={shownFaq} />
         </>
       )}
       {faqsRelacionados.length > 0 && (

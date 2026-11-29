@@ -25,7 +25,9 @@ import {
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
   CHAT_OPEN_VIDEO_CHANNEL,
+  CHAT_PARTIAL_CHANNEL,
   CHAT_RESET_CHANNEL,
+  CHAT_STAGE_CHANNEL,
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL,
@@ -63,6 +65,16 @@ const chat: ChatApi = {
   getSummary: () => ipcRenderer.invoke(CHAT_SUMMARY_CHANNEL),
   copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL),
   openVideo: (url) => ipcRenderer.invoke(CHAT_OPEN_VIDEO_CHANNEL, url),
+  onStage: (listener) => {
+    const handler = (_: unknown, stage: string): void => listener(stage)
+    ipcRenderer.on(CHAT_STAGE_CHANNEL, handler)
+    return () => ipcRenderer.removeListener(CHAT_STAGE_CHANNEL, handler)
+  },
+  onPartial: (listener) => {
+    const handler = (_: unknown, text: string): void => listener(text)
+    ipcRenderer.on(CHAT_PARTIAL_CHANNEL, handler)
+    return () => ipcRenderer.removeListener(CHAT_PARTIAL_CHANNEL, handler)
+  },
   reset: () => ipcRenderer.invoke(CHAT_RESET_CHANNEL)
 }
 

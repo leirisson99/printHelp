@@ -5,15 +5,12 @@ import { exportAnnotatedPng } from './exportImage'
 
 export type AnalysisState =
   | { step: 'idle' }
-  | { step: 'asking' }
   | { step: 'running' }
   | { step: 'done'; analysis: Analysis | null; sent: string }
   | { step: 'failed'; message: string }
 
 export interface UseAnalysis {
   state: AnalysisState
-  ask: () => void
-  back: () => void
   /** `question` is only used by the own API, which answers in the same request. */
   send: (
     image: CanvasImageSource,
@@ -31,9 +28,6 @@ export function useAnalysis(): UseAnalysis {
 
   return {
     state,
-    ask: () => setState({ step: 'asking' }),
-    back: () => setState({ step: 'idle' }),
-
     async send(image, size, shapes, question) {
       setState({ step: 'running' })
       try {

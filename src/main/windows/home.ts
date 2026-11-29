@@ -2,6 +2,7 @@ import { app, BrowserWindow, clipboard, nativeImage, screen, shell } from 'elect
 import { is } from '@electron-toolkit/utils'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
+import { CHAT_PARTIAL_CHANNEL, CHAT_STAGE_CHANNEL } from '../../shared/chat'
 import { HOME_CHANGED_CHANNEL, type HomeState, type RecentCapture } from '../../shared/home'
 import { loadServiceConfig } from '../analysis/config'
 import type { CaptureMode } from '../capture/types'
@@ -150,6 +151,11 @@ export function showHome(options: HomeOptions): void {
       ? window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/main/index.html`)
       : window.loadFile(join(__dirname, '../renderer/main/index.html'))
   load.catch((error) => console.error('[home] Could not load the main window', error))
+}
+
+export const homeProgress = {
+  stage: (stage: string): void => current?.webContents.send(CHAT_STAGE_CHANNEL, stage),
+  text: (text: string): void => current?.webContents.send(CHAT_PARTIAL_CHANNEL, text)
 }
 
 export function notifyHomeChanged(): void {

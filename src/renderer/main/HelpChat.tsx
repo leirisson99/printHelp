@@ -4,6 +4,9 @@ import type { HomeState } from '../../shared/home'
 import { Icon } from '../preview/icons'
 import Message from '../shared/Message'
 import Support from '../shared/Support'
+import { useFollowEnd } from '../shared/useFollowEnd'
+import { useProgress } from '../shared/useProgress'
+import { useTypewriter } from '../shared/useTypewriter'
 
 function HowTo({ state }: { state: HomeState }): React.JSX.Element {
   return (
@@ -32,22 +35,30 @@ interface Props {
 
 function HelpChat({ open, state }: Props): React.JSX.Element {
   const [chat, setChat] = useState<ChatSnapshot | null>(null)
-  // Destination the notice was accepted for; undefined while it was not
-  const [agreedTo, setAgreedTo] = useState<string | null>()
   const [text, setText] = useState('')
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const { end, onScroll, follow, stick } = useFollowEnd()
+  const { stage, text: partial } = useProgress(pending !== null)
+  const typedPartial = useTypewriter(partial.length, partial.length)
+  // The answer starts being revealed from what was already shown while waiting
+  const [typedFrom, setTypedFrom] = useState(0)
+  // Messages already shown whole; null until the conversation is first loaded
+  const [revealed, setRevealed] = useState<number | null>(null)
 
   useEffect(() => {
     // Also picks up a change of settings and an answer that arrived to a previous window
-    window.api.chat.getSnapshot().then(setChat)
+    window.api.chat.getSnapshot().then((snapshot) => {
+      setChat(snapshot)
+      // What was already there when the window opened is not typed again
+      setRevealed((current) => current ?? snapshot?.messages.length ?? 0)
+    })
   }, [state])
 
   useEffect(() => {
     if (open) end.current?.scrollIntoView({ block: 'end' })
-  }, [open, chat, pending, error])
+  }, [open, chat, pending, error, typedPartial, end])
 
   if (!chat) return <section className="help-page" hidden={!open} />
 
@@ -55,22 +66,32 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
   const api = apiAddress !== null
   const maxLength = api ? API_MAX_QUERY_CHARS : MAX_MESSAGE_CHARS
   const empty = chat.messages.length === 0
-  const agreed = !empty || agreedTo === apiAddress
-  const canAsk = pending === null && !chat.full && agreed
+  const shownWhole = revealed ?? chat.messages.length
+  // The last answer is still being revealed
+  const typing = chat.messages.length > shownWhole
+  const canAsk = pending === null && !chat.full
 
   const send = async (): Promise<void> => {
     const message = text.trim()
     if (!message || !canAsk) return
     setPending(message)
+    setTypedFrom(0)
+    stick()
+    // The field is cleared at once; the text comes back only if the message is not delivered
+    setText('')
     setError(null)
     try {
       const result = await window.api.chat.send(message)
       if (result.status === 'ok') {
+        setTypedFrom(typedPartial)
         setChat(result.snapshot)
-        setText('')
-      } else setError(result.message)
+      } else {
+        setText(message)
+        setError(result.message)
+      }
     } catch (failure) {
       console.error(failure)
+      setText(message)
       setError('Não foi possível enviar. Tente de novo.')
     } finally {
       setPending(null)
@@ -81,7 +102,8 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
     await window.api.chat.reset()
     setError(null)
     setText('')
-    setAgreedTo(undefined)
+    setRevealed(0)
+    stick()
     setChat(await window.api.chat.getSnapshot())
   }
 
@@ -100,7 +122,7 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
         </button>
       </header>
 
-      <div className="messages" aria-live="polite">
+      <div className="messages" aria-live="polite" onScroll={onScroll}>
         {empty && pending === null && <HowTo state={state} />}
         <p className="warning">
           {api
@@ -108,12 +130,23 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
             : 'Respostas geradas por IA podem estar erradas e ainda não consultam os manuais da empresa.'}
         </p>
         {chat.messages.map((message, index) => (
-          <Message key={index} message={message} onAsk={canAsk ? suggest : null} active={open} />
+          <Message
+            key={index}
+            message={message}
+            onAsk={canAsk ? suggest : null}
+            active={open}
+            typing={
+              index >= shownWhole && message.role === 'assistant'
+                ? { from: typedFrom, onGrow: follow, onDone: () => setRevealed(index + 1) }
+                : null
+            }
+          />
         ))}
         {pending !== null && (
           <>
             <p className="user">{pending}</p>
-            <p className="assistant waiting">Respondendo…</p>
+            {typedPartial > 0 && <p className="assistant">{partial.slice(0, typedPartial)}</p>}
+            <p className="assistant waiting">{stage ?? 'Respondendo…'}</p>
           </>
         )}
         {error && (
@@ -121,7 +154,7 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
             {error}
           </p>
         )}
-        {chat.supportEnabled && !empty && (
+        {chat.supportEnabled && !empty && !typing && (
           <Support
             key={chat.messages.length}
             answered={pending === null}
@@ -132,57 +165,42 @@ function HelpChat({ open, state }: Props): React.JSX.Element {
         <div ref={end} />
       </div>
 
-      {!agreed ? (
-        <div className="composer consent">
-          <p>
-            <strong>O que você escrever vai sair do seu computador</strong>
-            {api
-              ? `, para ${apiAddress}. Essa API pode registrar as perguntas e repassar os dados a um provedor de modelo.`
-              : ', para o servidor da empresa, o OpenRouter e o provedor do modelo.'}{' '}
-            Não escreva senhas nem dados sigilosos.
-          </p>
-          <button className="primary" onClick={() => setAgreedTo(apiAddress)}>
-            Entendi, continuar
-          </button>
-        </div>
-      ) : (
-        <div className="composer">
-          {chat.full ? (
-            <p>A conversa chegou ao limite de mensagens. Comece uma nova conversa.</p>
-          ) : (
-            <>
-              <textarea
-                ref={input}
-                className="message-input"
-                aria-label="Sua mensagem"
-                placeholder={api ? 'Faça uma pergunta completa…' : 'Escreva sua dúvida…'}
-                rows={1}
-                maxLength={maxLength}
-                readOnly={pending !== null}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                onKeyDown={(event) => {
-                  // Enter that only finishes an accent or IME composition does not send
-                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
-                    return
-                  }
-                  event.preventDefault()
-                  void send()
-                }}
-              />
-              <button
-                className="primary square"
-                aria-label="Enviar"
-                title="Enviar"
-                disabled={pending !== null || !text.trim()}
-                onClick={() => void send()}
-              >
-                <Icon name="send" />
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <div className="composer">
+        {chat.full ? (
+          <p>A conversa chegou ao limite de mensagens. Comece uma nova conversa.</p>
+        ) : (
+          <>
+            <textarea
+              ref={input}
+              className="message-input"
+              aria-label="Sua mensagem"
+              placeholder={api ? 'Faça uma pergunta completa…' : 'Escreva sua dúvida…'}
+              rows={1}
+              maxLength={maxLength}
+              readOnly={pending !== null}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                // Enter that only finishes an accent or IME composition does not send
+                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
+                  return
+                }
+                event.preventDefault()
+                void send()
+              }}
+            />
+            <button
+              className="primary square"
+              aria-label="Enviar"
+              title="Enviar"
+              disabled={pending !== null || !text.trim()}
+              onClick={() => void send()}
+            >
+              <Icon name="send" />
+            </button>
+          </>
+        )}
+      </div>
     </section>
   )
 }

@@ -71,7 +71,7 @@ function Preview(): React.JSX.Element {
   const [selected, setSelected] = useState<number | null>(null)
   const [scale, setScale] = useState(1)
   const [question, setQuestion] = useState('')
-  // True after "Pedir ajuda", until the chat opens
+  // True after "Pedir ajuda", until the answer arrives
   const [wantsHelp, setWantsHelp] = useState(false)
   const [color, setColor] = useState<string>(COLORS[0].value)
   const [history, setHistory] = useState(emptyHistory)
@@ -119,11 +119,19 @@ function Preview(): React.JSX.Element {
     openChat()
   }
 
+  // A failed or cancelled first request goes back to the editor, which shows what happened
+  if (wantsHelp && (analysis.state.step === 'failed' || analysis.state.step === 'idle')) {
+    setWantsHelp(false)
+    setChat((current) => ({ ...current, open: false, loaded: current.started }))
+  }
+
+  // Sends at once and waits in the chat
   const askHelp = (): void => {
     if (analyzed) openChat()
-    else {
+    else if (capture) {
       setWantsHelp(true)
-      analysis.ask()
+      setChat((current) => ({ ...current, open: true, loaded: true }))
+      void analysis.send(capture.image, capture.size, history.shapes, question)
     }
   }
 
@@ -245,8 +253,7 @@ function Preview(): React.JSX.Element {
       if (event.target instanceof HTMLTextAreaElement) return
       if (event.target instanceof HTMLInputElement && event.target.type === 'text') return
       if (event.key === 'Escape') {
-        if (analysis.state.step === 'asking') analysis.back()
-        else if (pending) setPending(null)
+        if (pending) setPending(null)
         else if (selected !== null) setSelected(null)
         else askDiscard('cancel')
       } else if (event.ctrlKey && event.key.toLowerCase() === 'z') {
@@ -413,15 +420,6 @@ function Preview(): React.JSX.Element {
             <AnalysisPanel
               state={analysis.state}
               outdated={outdated}
-              onSend={() => {
-                if (capture) {
-                  void analysis.send(capture.image, capture.size, history.shapes, question)
-                }
-              }}
-              onBack={() => {
-                setWantsHelp(false)
-                analysis.back()
-              }}
               onCancel={() => {
                 setWantsHelp(false)
                 analysis.cancel()
@@ -471,10 +469,12 @@ function Preview(): React.JSX.Element {
                 <button
                   className="primary help"
                   disabled={
-                    cannotConfirm ||
-                    !analysisAvailable ||
-                    analysis.state.step === 'asking' ||
-                    analysis.state.step === 'running'
+                    cannotConfirm || !analysisAvailable || analysis.state.step === 'running'
+                  }
+                  title={
+                    apiAddress
+                      ? `Envia a imagem e o texto para ${apiAddress}`
+                      : 'Envia a imagem ao servidor da empresa e ao provedor do modelo'
                   }
                   onClick={askHelp}
                 >
@@ -514,6 +514,8 @@ function Preview(): React.JSX.Element {
           // The own API already received it with the image
           initialText={apiAddress ? '' : question}
           apiAddress={apiAddress}
+          waiting={analysis.state.step === 'running' ? { question: question.trim() } : null}
+          onCancelWaiting={analysis.cancel}
           image={capture.image}
           size={capture.size}
           shapes={history.shapes}

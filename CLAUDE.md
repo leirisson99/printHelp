@@ -33,10 +33,11 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 ## Etapa 3: Leitura por LLM
 
 - A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita **só pelo serviço em `server/`**. O app nunca contém chave de API.
-- **Exceção, API própria:** com URL e porta preenchidos nas Configurações, o app chama direto `POST /ask` dessa API (sem autenticação; HTTPS, ou HTTP só neste computador) para o print e o chat, e não chama o serviço. Se ela falhar, não há reserva. As garantias de provedor sem retenção abaixo não se aplicam a esse caminho, e o aviso de envio diz isso. A API não recebe histórico.
+- **Exceção, API própria:** com URL e porta preenchidos nas Configurações, o app chama direto `POST /ask/stream` dessa API (ou `POST /ask`, se a rota de etapas não existir) (sem autenticação; HTTPS, ou HTTP só neste computador) para o print e o chat, e não chama o serviço. Se ela falhar, não há reserva. As garantias de provedor sem retenção abaixo não se aplicam a esse caminho,. A API não recebe histórico.
 - O pedido exige provedores sem retenção nem coleta de dados (`zdr`, `data_collection: deny`).
-- A imagem só sai do computador quando o cliente clica em "Analisar" e confirma o aviso. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.
+- A imagem só sai do computador quando o cliente clica em "Pedir ajuda" (ou envia uma captura na conversa). Não há tela de confirmação: o envio é imediato e abre o chat. O chat também não pede confirmação. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.
 - É enviada a imagem final (com pixelado), nunca o original.
+- A captura enviada no "Pedir ajuda" é salva em `captures/` como foi enviada, mesmo que a janela seja fechada sem confirmar. Sem pedir ajuda, captura não confirmada continua sendo descartada.
 - `server/` tem dependências próprias: `npm test`, `npm run typecheck` e `npm start` rodam dentro da pasta. O lint é o da raiz.
 
 ## Etapa 1: Captura de tela

@@ -104,6 +104,87 @@ describe('requestAsk', () => {
   })
 })
 
+describe('requestAsk with steps', () => {
+  const line = (value: unknown): string => `${JSON.stringify(value)}\n`
+  const stage = (etapa: string): string => line({ tipo: 'etapa', etapa })
+  const done = line({ tipo: 'resposta', dados: body })
+
+  // Delivered in small pieces, as a network would, cutting lines and characters
+  const streamed = (text: string): Fetch =>
+    vi.fn(async () => {
+      const bytes = new TextEncoder().encode(text)
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            for (let i = 0; i < bytes.length; i += 7) controller.enqueue(bytes.slice(i, i + 7))
+            controller.close()
+          }
+        })
+      )
+    })
+
+  const ask = async (
+    fetch: Fetch
+  ): Promise<{ answer: ApiAnswer; stages: string[]; texts: string[] }> => {
+    const stages: string[] = []
+    const texts: string[] = []
+    const answer = await requestAsk(
+      'http://127.0.0.1:8000',
+      'como?',
+      null,
+      noShrink,
+      new AbortController().signal,
+      fetch,
+      undefined,
+      { stage: (value) => stages.push(value), text: (value) => texts.push(value) }
+    )
+    return { answer, stages, texts }
+  }
+
+  it('reports each step and returns the final answer', async () => {
+    const fetch = streamed(stage('CLASSIFY') + stage('INVENTADA') + stage('MERGE') + done)
+    const { answer, stages } = await ask(fetch)
+
+    expect(stages).toEqual(['Entendendo a pergunta…', 'Escrevendo a resposta…'])
+    expect(answer).toMatchObject({ status: 'ok', reply: { resposta: 'Abra Processos.' } })
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+      'http://127.0.0.1:8000/ask/stream'
+    ])
+  })
+
+  it('reports the text written so far, without half-written bold marks', async () => {
+    const partials = ['Abra *', 'Abra **Proc', 'Abra **Processos**.']
+    const events = partials.map((texto) => line({ tipo: 'texto', texto })).join('')
+    const { answer, texts } = await ask(streamed(events + line({ tipo: 'texto', texto: 3 }) + done))
+
+    expect(texts).toEqual(['Abra ', 'Abra Proc', 'Abra Processos.'])
+    expect(answer.status).toBe('ok')
+  })
+
+  it('asks the usual way only when the API has no such route', async () => {
+    const fetch = vi.fn<Fetch>(async (url) =>
+      url.endsWith('stream')
+        ? new Response('', { status: 404 })
+        : new Response(JSON.stringify(body))
+    )
+
+    expect((await ask(fetch)).answer.status).toBe('ok')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['an error event', stage('CLASSIFY') + line({ tipo: 'erro', status: 502 }), 'falhou ao gerar'],
+    ['a cut answer', stage('CLASSIFY') + done.slice(0, 20), 'formato inválido'],
+    ['no answer', stage('CLASSIFY'), 'interrompida']
+  ])('reports %s without sending again', async (_, text, message) => {
+    const fetch = streamed(text)
+    const { answer } = await ask(fetch)
+
+    expect(answer).toMatchObject({ status: 'error', message: expect.stringContaining(message) })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('parseReply extras', () => {
   const faq = { faq_id: 'faq_a', titulo: 'FAQ', pergunta: 'Como?', passos: ['Abrir'] }
   const moment = {

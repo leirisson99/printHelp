@@ -13,7 +13,11 @@ import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { setTimeout as delay } from 'timers/promises'
-import { CHAT_SUPPORT_CHANGED_CHANNEL } from '../../shared/chat'
+import {
+  CHAT_PARTIAL_CHANNEL,
+  CHAT_STAGE_CHANNEL,
+  CHAT_SUPPORT_CHANGED_CHANNEL
+} from '../../shared/chat'
 import type { PreviewAction, PreviewReply } from '../../shared/preview'
 import { requestAnalysis } from '../analysis/client'
 import { loadServiceConfig } from '../analysis/config'
@@ -34,7 +38,7 @@ import {
 } from '../ipc'
 import type { Settings } from '../settings'
 import { saveImageAs } from '../saveImageAs'
-import { discardCapture } from '../storage'
+import { discardCapture, keepCapture } from '../storage'
 import { allowVideoPlayer } from './videoPlayer'
 import { secureWebPreferences } from './webPreferences'
 
@@ -86,7 +90,11 @@ export async function showPreview(
   const analysis = createAnalysisSession(capture, png, config, fetch)
   const apiChat = apiAddress
     ? createApiHost(
-        (query, image, signal) => requestAsk(apiAddress, query, image, shrinkImage, signal, fetch),
+        (query, image, signal) =>
+          requestAsk(apiAddress, query, image, shrinkImage, signal, fetch, undefined, {
+            stage: (stage) => current?.webContents.send(CHAT_STAGE_CHANNEL, stage),
+            text: (text) => current?.webContents.send(CHAT_PARTIAL_CHANNEL, text)
+          }),
         settings.supportEnabled
       )
     : null
@@ -115,9 +123,25 @@ export async function showPreview(
     const result = await apiChat!.sendImage(image, question, false)
     return result.status === 'ok' ? { status: 'ok', analysis: null } : result
   }
-  const help = apiChat
-    ? { analyze: askApiWithImage, cancel: () => apiChat.cancel() }
-    : { analyze: analysis.analyze, cancel: analysis.cancel }
+  // What was sent for help is kept, exactly as sent: with the marks and the pixelation
+  const keepSent = async (annotated: unknown): Promise<void> => {
+    try {
+      const image = annotated === undefined ? png : checkAnnotatedImage(capture, annotated)
+      await keepCapture(capture, image)
+      home.changed()
+    } catch (error) {
+      // Not being able to keep a copy does not stop the request for help
+      console.error('[preview] Could not keep the sent capture', error)
+    }
+  }
+  const answerHelp = apiChat ? askApiWithImage : analysis.analyze
+  const help = {
+    analyze: async (annotated: unknown, question: unknown): Promise<PreviewReply> => {
+      if (apiChat || analysis.available) await keepSent(annotated)
+      return answerHelp(annotated, question)
+    },
+    cancel: apiChat ? () => apiChat.cancel() : analysis.cancel
+  }
   const { workAreaSize } = screen.getPrimaryDisplay()
 
   const window = new BrowserWindow({

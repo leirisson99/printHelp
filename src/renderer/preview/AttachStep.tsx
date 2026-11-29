@@ -12,6 +12,7 @@ import {
 } from './annotations'
 import { exportAnnotatedPng } from './exportImage'
 import { Icon } from './icons'
+import { useProgress } from '../shared/useProgress'
 
 interface Props {
   image: HTMLImageElement
@@ -35,6 +36,7 @@ const ignore = (): void => {}
 /** The new capture, to hide data before it is sent to the conversation. */
 function AttachStep(props: Props): React.JSX.Element {
   const { image, size, sending, onCancel } = props
+  const { stage } = useProgress(sending)
   const [tool, setTool] = useState<Tool>('pixelate')
   const [history, setHistory] = useState(emptyHistory)
   const [dragging, setDragging] = useState(false)
@@ -130,7 +132,7 @@ function AttachStep(props: Props): React.JSX.Element {
             Cancelar
           </button>
           <button className="primary with-icon" disabled={sending || dragging} onClick={send}>
-            {sending ? 'Enviando…' : 'Enviar para a conversa'}
+            {sending ? (stage ?? 'Enviando…') : 'Enviar para a conversa'}
             <Icon name="send" />
           </button>
         </div>

@@ -1,13 +1,17 @@
 import { app, net } from 'electron'
 import { loadServiceConfig } from '../analysis/config'
-import { requestAsk } from '../chat/apiClient'
+import { requestAsk, type Progress } from '../chat/apiClient'
 import { createApiHost } from '../chat/apiHost'
 import { requestChat } from '../chat/client'
 import { createHelpChat, createTextHost, type HelpChat } from '../chat/helpChat'
 import type { Settings } from '../settings'
 
 /** The chat of the main window, with the own API or the company service. */
-export function createAppHelpChat(settings: Settings): HelpChat {
+export function createAppHelpChat(
+  settings: Settings,
+  /** What the own API sends before the answer, for the window that is waiting. */
+  progress: Progress = { stage: () => {}, text: () => {} }
+): HelpChat {
   // net.fetch follows the system proxy settings
   const fetch = (url: string, init: RequestInit): Promise<Response> => net.fetch(url, init)
 
@@ -16,7 +20,16 @@ export function createAppHelpChat(settings: Settings): HelpChat {
       ? createApiHost(
           // Text only: there is no image to shrink
           (query, _, signal) =>
-            requestAsk(address, query, null, () => Buffer.alloc(0), signal, fetch),
+            requestAsk(
+              address,
+              query,
+              null,
+              () => Buffer.alloc(0),
+              signal,
+              fetch,
+              undefined,
+              progress
+            ),
           settings.supportEnabled,
           false
         )

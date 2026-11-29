@@ -1,10 +1,9 @@
 import type { AnalysisState } from './useAnalysis'
+import { useProgress } from '../shared/useProgress'
 
 interface Props {
   state: AnalysisState
   outdated: boolean
-  onSend: () => void
-  onBack: () => void
   onCancel: () => void
   onOpenChat: () => void
   /** With the chat open, the sidebar already shows what was identified. */
@@ -13,40 +12,15 @@ interface Props {
 }
 
 function AnalysisPanel(props: Props): React.JSX.Element | null {
-  const { state, outdated, onSend, onBack, onCancel, onOpenChat, chatOpen, apiAddress } = props
+  const { state, outdated, onCancel, onOpenChat, chatOpen, apiAddress } = props
+  const { stage } = useProgress(state.step === 'running')
   if (state.step === 'idle' || (state.step === 'done' && !outdated && chatOpen)) return null
 
   return (
     <section className="analysis" aria-live="polite">
-      {state.step === 'asking' && (
-        <>
-          {apiAddress ? (
-            <p>
-              <strong>A imagem e o texto serão enviados para {apiAddress}</strong>, assim como as
-              próximas perguntas. A imagem vai como aparece aqui, com as marcações e o pixelado.
-              Essa API pode registrar as perguntas e repassar os dados a um provedor de modelo.
-              Confira se não há senhas ou outros dados que não devam ser enviados.
-            </p>
-          ) : (
-            <p>
-              <strong>A imagem vai sair do seu computador.</strong> Ela será enviada como aparece
-              aqui, com as marcações e o pixelado, ao servidor da empresa, ao OpenRouter e ao
-              provedor do modelo. Confira se não há senhas ou outros dados que não devam ser
-              enviados.
-            </p>
-          )}
-          <div className="buttons">
-            <button onClick={onBack}>Voltar</button>
-            <button className="primary" onClick={onSend}>
-              Enviar
-            </button>
-          </div>
-        </>
-      )}
-
       {state.step === 'running' && (
         <>
-          <p>{apiAddress ? 'Aguardando a resposta…' : 'Analisando a imagem…'}</p>
+          <p>{apiAddress ? (stage ?? 'Aguardando a resposta…') : 'Analisando a imagem…'}</p>
           <div className="buttons">
             <button onClick={onCancel}>{apiAddress ? 'Cancelar envio' : 'Cancelar análise'}</button>
           </div>

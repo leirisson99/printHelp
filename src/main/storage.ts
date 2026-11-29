@@ -39,6 +39,26 @@ export async function saveCapture(capture: CaptureResult): Promise<CaptureResult
   return { ...capture, path }
 }
 
+/**
+ * Saves an image that was sent for help, leaving the temporary capture in place for the editor.
+ * Confirming later replaces it; closing the window keeps it.
+ */
+export async function keepCapture(capture: CaptureResult, png: Buffer): Promise<void> {
+  const dir = capturesDir()
+  await mkdir(dir, { recursive: true })
+
+  const path = join(dir, `${capture.id}.png`)
+  try {
+    // Written aside and renamed, so a failure never leaves half an image
+    await writeFile(`${path}.tmp`, png)
+    await rename(`${path}.tmp`, path)
+    await writeFile(join(dir, `${capture.id}.json`), JSON.stringify(capture.metadata, null, 2))
+  } catch (error) {
+    await rm(`${path}.tmp`, { force: true })
+    throw error
+  }
+}
+
 export async function getCapture(id: string): Promise<CaptureResult | null> {
   // Also prevents path traversal
   if (!UUID.test(id)) return null

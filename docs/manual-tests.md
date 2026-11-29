@@ -356,3 +356,43 @@ Requer a API própria ou o serviço atualizado rodando.
 | 4 | Com a API, tocar um vídeo e trocar de aba | O som para | |
 | 5 | Sem endereço, perguntar | O serviço responde sem dizer que viu uma tela | |
 | 6 | "Capturar tela" | A janela some, a captura segue o fluxo normal | |
+
+## 028 - Etapas enquanto a API responde
+
+Requer a API própria reiniciada com a rota `/ask/stream`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Perguntar na aba "Ajuda" | O texto de espera muda conforme a etapa | |
+| 2 | "Pedir ajuda" em uma captura e anexar outra | As etapas aparecem nos dois envios | |
+| 3 | Parar a API no meio da resposta | Mensagem em português; o texto continua no campo | |
+
+## 029 - Resumo aparecendo aos poucos
+
+Requer a API própria reiniciada.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Perguntar na aba "Ajuda" | O resumo aparece antes dos passos e vídeos, sem asteriscos | |
+| 2 | Perguntar algo fora da base | Só a mensagem final de que não encontrou | |
+| 3 | "Pedir ajuda" em uma captura | O painel mostra as etapas e a resposta é digitada no chat | |
+| 4 | Rolar para cima durante a digitação | A tela não volta sozinha para o fim | |
+
+## 030 - Captura enviada nas recentes
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Pixelar, "Pedir ajuda", enviar e fechar a janela | A captura aparece em "Recentes", pixelada | |
+| 2 | Capturar e cancelar sem pedir ajuda | Nada novo em "Recentes" | |
+| 3 | Pedir ajuda, voltar ao editor, marcar e "Confirmar" | Uma só captura, com a marcação nova | |
+
+## 031 - Envio sem confirmação
+
+Os passos dos itens anteriores que mencionam o aviso de envio deixam de valer.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | "Pedir ajuda" | O chat abre na hora, mostrando a espera | |
+| 2 | Cancelar durante a espera | Volta ao editor | |
+| 3 | Parar a API e "Pedir ajuda" | Volta ao editor com a mensagem de erro | |
+| 4 | Perguntar na aba "Ajuda" | Envia sem pedir confirmação | |

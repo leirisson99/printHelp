@@ -131,16 +131,6 @@
   border-top: 1px solid var(--border);
 }
 
-.composer.consent {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.consent p {
-  margin: 0;
-  line-height: 1.45;
-}
-
 button.square {
   display: flex;
   align-items: center;
@@ -258,4 +248,8 @@ button.square {
 
 .related button {
   text-align: left;
+}
+
+.messages > button.cancel {
+  align-self: flex-start;
 }

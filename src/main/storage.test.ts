@@ -7,6 +7,7 @@ import {
   discardCapture,
   getAnalysis,
   getCapture,
+  keepCapture,
   listCaptures,
   saveAnalysis,
   saveCapture
@@ -108,5 +109,21 @@ describe('storage', () => {
     await discardCapture(await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z'))
 
     expect(await readdir(userData.path)).toEqual([])
+  })
+
+  it('keeps the sent image, which discarding and confirming do not lose', async () => {
+    const capture = await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z')
+
+    await keepCapture(capture, Buffer.from('enviada'))
+    await discardCapture(capture)
+
+    const kept = await getCapture(FIRST)
+    expect(await readFile(kept!.path, 'utf8')).toBe('enviada')
+    expect(await listCaptures()).toHaveLength(1)
+
+    const again = await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z')
+    await saveCapture(again)
+    expect(await readFile(kept!.path, 'utf8')).toBe('png')
+    expect(await listCaptures()).toHaveLength(1)
   })
 })

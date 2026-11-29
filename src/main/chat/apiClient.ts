@@ -12,6 +12,15 @@ const SHRINK_STEPS = [
   { scale: 0.5, quality: 80 }
 ]
 
+// Names of the steps the API goes through; anything else is not shown
+const STAGES: Record<string, string> = {
+  CLASSIFY: 'Entendendo a pergunta…',
+  ROUTE: 'Buscando nos materiais…',
+  VALIDATE: 'Conferindo o que foi encontrado…',
+  MERGE: 'Escrevendo a resposta…'
+}
+const MAX_STREAM_CHARS = 2_000_000
+
 const MESSAGES: Record<number, string> = {
   413: 'A API recusou a imagem por ser grande demais.',
   422: 'A API não aceitou essa pergunta ou imagem.',
@@ -132,6 +141,72 @@ export function parseReply(body: unknown): ApiReply | null {
   }
 }
 
+const statusFailure = (status: number): ApiAnswer => {
+  console.error(`[api] Answered with status ${status}`)
+  return failure(MESSAGES[status] ?? 'A API falhou. Tente de novo.')
+}
+
+const answerOf = (body: unknown): ApiAnswer => {
+  const reply = parseReply(body)
+  return reply ? { status: 'ok', reply } : failure('A API respondeu em um formato inválido.')
+}
+
+/** What can be shown before the answer is ready. */
+export interface Progress {
+  stage: (stage: string) => void
+  /** The summary written so far, always from the beginning. */
+  text: (text: string) => void
+}
+
+// A half-written **bold** must not show its asterisks
+const partial = (value: string): string => plain(value).replace(/\*+$/, '')
+
+/** One JSON event per line: steps and text while the API works, then the answer or an error. */
+async function readStream(
+  body: ReadableStream<Uint8Array>,
+  progress: Progress
+): Promise<ApiAnswer> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  let size = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      pending += decoder.decode(value, { stream: !done })
+      size += value?.length ?? 0
+      if (size > MAX_STREAM_CHARS) break
+      const lines = pending.split('\n')
+      pending = done ? '' : lines.pop()!
+      for (const line of lines) {
+        if (!line.trim()) continue
+        const event = JSON.parse(line) as {
+          tipo?: unknown
+          etapa?: unknown
+          dados?: unknown
+          status?: unknown
+          texto?: unknown
+        }
+        if (event.tipo === 'resposta') return answerOf(event.dados)
+        if (event.tipo === 'erro') return statusFailure(Number(event.status))
+        if (event.tipo === 'etapa' && Object.hasOwn(STAGES, String(event.etapa))) {
+          progress.stage(STAGES[String(event.etapa)])
+        }
+        if (event.tipo === 'texto' && typeof event.texto === 'string') {
+          progress.text(partial(event.texto))
+        }
+      }
+      if (done) break
+    }
+    return failure('A resposta foi interrompida. Tente de novo.')
+  } catch (error) {
+    if (error instanceof SyntaxError) return failure('A API respondeu em um formato inválido.')
+    throw error
+  } finally {
+    reader.cancel().catch(() => {})
+  }
+}
+
 /** One independent question to the own API: it keeps no conversation. */
 export async function requestAsk(
   address: string,
@@ -140,14 +215,16 @@ export async function requestAsk(
   shrink: Shrink,
   signal: AbortSignal,
   fetch: Fetch,
-  timeoutMs = TIMEOUT_MS
+  timeoutMs = TIMEOUT_MS,
+  /** When given, the answer is asked for as a stream, reporting what arrives. */
+  progress?: Progress
 ): Promise<ApiAnswer> {
   const timeout = AbortSignal.timeout(timeoutMs)
   try {
     const image = png ? fitImage(png, shrink) : null
     if (png && !image) return failure('A imagem é grande demais para a API. Nada foi enviado.')
 
-    const response = await fetch(new URL('ask', `${address}/`).href, {
+    const init: RequestInit = {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -159,14 +236,22 @@ export async function requestAsk(
       // A redirect could take the question and the image somewhere else
       redirect: 'error',
       signal: AbortSignal.any([signal, timeout])
-    })
-    if (!response.ok) {
-      console.error(`[api] Answered with status ${response.status}`)
-      return failure(MESSAGES[response.status] ?? 'A API falhou. Tente de novo.')
+    }
+    const post = (path: string): Promise<Response> => fetch(new URL(path, `${address}/`).href, init)
+
+    if (progress) {
+      const streamed = await post('ask/stream')
+      // An API without this route is asked the usual way; any other failure is not retried
+      if (streamed.status !== 404 && streamed.status !== 405) {
+        if (!streamed.ok) return statusFailure(streamed.status)
+        if (!streamed.body) return failure('A API respondeu em um formato inválido.')
+        return await readStream(streamed.body, progress)
+      }
     }
 
-    const reply = parseReply(await response.json())
-    return reply ? { status: 'ok', reply } : failure('A API respondeu em um formato inválido.')
+    const response = await post('ask')
+    if (!response.ok) return statusFailure(response.status)
+    return answerOf(await response.json())
   } catch (error) {
     if (timeout.aborted) return failure('A resposta demorou demais. Tente de novo.')
     // The error name only: nothing of the conversation goes to the log

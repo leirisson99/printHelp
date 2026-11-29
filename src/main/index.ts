@@ -24,7 +24,13 @@ import {
 } from './storage'
 import { createTray, setTrayMenu } from './tray'
 import { createAppHelpChat } from './windows/helpChat'
-import { hideHome, notifyHomeChanged, showHome, type HomeOptions } from './windows/home'
+import {
+  hideHome,
+  notifyHomeChanged,
+  homeProgress,
+  showHome,
+  type HomeOptions
+} from './windows/home'
 import { focusPreview, hasPreview, showPreview } from './windows/preview'
 
 async function refreshTray(): Promise<void> {
@@ -95,7 +101,7 @@ function onReady(): void {
             restore?.()
           }
         },
-        { open: () => openHome(), changed: notifyHomeChanged },
+        { open: () => openHome(), changed: () => void refreshTray() },
         settings
       ),
     focusPreview,
@@ -123,7 +129,7 @@ function onReady(): void {
     shortcut,
     onCapture: capture,
     settings,
-    chat: createAppHelpChat(settings),
+    chat: createAppHelpChat(settings, homeProgress),
     capture: { isOpen: hasPreview, focus: focusPreview }
   }
   openHome = () => showHome(home)

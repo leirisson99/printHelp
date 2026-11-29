@@ -4,6 +4,9 @@ import { API_MAX_QUERY_CHARS, MAX_MESSAGE_CHARS, type ChatSnapshot } from '../..
 import type { Shape, Size } from './annotations'
 import Message from '../shared/Message'
 import Support from '../shared/Support'
+import { useFollowEnd } from '../shared/useFollowEnd'
+import { useProgress } from '../shared/useProgress'
+import { useTypewriter } from '../shared/useTypewriter'
 import AttachStep from './AttachStep'
 import { drawAnnotations } from './drawShapes'
 import { Icon } from './icons'
@@ -18,6 +21,9 @@ interface Props {
   shapes: Shape[]
   /** The own API in use, or null for the company service. */
   apiAddress: string | null
+  /** The request made by "Pedir ajuda", still without an answer. */
+  waiting: { question: string } | null
+  onCancelWaiting: () => void
   /** Tells the preview that closing the window would now lose a conversation. */
   onStarted: () => void
 }
@@ -55,16 +61,23 @@ function loadImage(source: string): Promise<HTMLImageElement> {
 }
 
 function HelpView(props: Props): React.JSX.Element {
-  const { open, shapes, onStarted, apiAddress } = props
+  const { open, shapes, onStarted, apiAddress, waiting } = props
+  const firstRequest = waiting !== null
   const api = apiAddress !== null
   const [chat, setChat] = useState<ChatSnapshot | null>(null)
-  // With the own API the notice was shown before the first send
-  const [agreed, setAgreed] = useState(api)
   const [text, setText] = useState(props.initialText)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const { end, onScroll, follow, stick } = useFollowEnd()
+  const { stage, text: partial } = useProgress(pending !== null || firstRequest)
+  const typedPartial = useTypewriter(partial.length, partial.length)
+  // The answer starts being revealed from what was already shown while waiting
+  const [typedFrom, setTypedFrom] = useState(0)
+  // Messages already shown whole: the answer to "Pedir ajuda" is revealed too
+  const [revealed, setRevealed] = useState(0)
   const input = useRef<HTMLTextAreaElement>(null)
+  // How much of the partial answer was on screen, to go on from there
+  const shownPartial = useRef(0)
   // A new capture being prepared for the conversation
   const [attaching, setAttaching] = useState<NewImage | null>(null)
   const [capturing, setCapturing] = useState(false)
@@ -74,9 +87,18 @@ function HelpView(props: Props): React.JSX.Element {
   const [thumbnails, setThumbnails] = useState<Record<number, Attached>>({})
 
   useEffect(() => {
+    if (firstRequest) shownPartial.current = typedPartial
+  }, [firstRequest, typedPartial])
+
+  useEffect(() => {
     // Reopening picks up a newer analysis if nothing was said yet
-    if (open) window.api.chat.getSnapshot().then(setChat)
-  }, [open])
+    if (!open || firstRequest) return
+    window.api.chat.getSnapshot().then((snapshot) => {
+      setTypedFrom(shownPartial.current)
+      shownPartial.current = 0
+      setChat(snapshot)
+    })
+  }, [open, firstRequest])
 
   useEffect(
     () =>
@@ -88,22 +110,30 @@ function HelpView(props: Props): React.JSX.Element {
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [chat, pending, error])
+  }, [chat, pending, error, typedPartial, end])
 
   const send = async (): Promise<void> => {
     const message = text.trim()
-    if (!message || pending !== null || chat?.full) return
+    if (!message || pending !== null || firstRequest || chat?.full) return
     setPending(message)
+    setTypedFrom(0)
+    stick()
+    // The field is cleared at once; the text comes back only if the message is not delivered
+    setText('')
     setError(null)
     onStarted()
     try {
       const result = await window.api.chat.send(message)
       if (result.status === 'ok') {
+        setTypedFrom(typedPartial)
         setChat(result.snapshot)
-        setText('')
-      } else setError(result.message)
+      } else {
+        setText(message)
+        setError(result.message)
+      }
     } catch (failure) {
       console.error(failure)
+      setText(message)
       setError('Não foi possível enviar. Tente de novo.')
     } finally {
       setPending(null)
@@ -162,6 +192,8 @@ function HelpView(props: Props): React.JSX.Element {
   }
 
   const hidden = shapes.filter((shape) => shape.tool === 'pixelate').length
+  // The last answer is still being revealed
+  const typing = (chat?.messages.length ?? 0) > revealed
   const answered = chat?.messages.at(-1)?.role === 'assistant' && pending === null
   const support = chat?.supportEnabled === true
   const identifiedError = chat?.erro
@@ -223,7 +255,7 @@ function HelpView(props: Props): React.JSX.Element {
       </aside>
 
       <section className="chat" aria-label="Conversa">
-        <div className="messages" aria-live="polite">
+        <div className="messages" aria-live="polite" onScroll={onScroll}>
           <p className="warning">
             {api
               ? 'Respostas geradas por IA podem estar erradas. Cada pergunta é respondida sozinha, sem lembrar as anteriores: escreva a pergunta completa.'
@@ -242,20 +274,38 @@ function HelpView(props: Props): React.JSX.Element {
                 </figure>
               )
             }
-            const canAsk = pending === null && !chat.full
+            const canAsk = pending === null && !firstRequest && !chat.full
             return (
               <Message
                 key={index}
                 message={message}
                 onAsk={canAsk ? suggest : null}
                 active={open}
+                typing={
+                  open && index >= revealed && message.role === 'assistant'
+                    ? { from: typedFrom, onGrow: follow, onDone: () => setRevealed(index + 1) }
+                    : null
+                }
               />
             )
           })}
+          {waiting && (
+            <>
+              <p className="user">{(api && waiting.question) || 'Captura enviada.'}</p>
+              {typedPartial > 0 && <p className="assistant">{partial.slice(0, typedPartial)}</p>}
+              <p className="assistant waiting">
+                {stage ?? (api ? 'Aguardando a resposta…' : 'Analisando a imagem…')}
+              </p>
+              <button className="cancel" onClick={props.onCancelWaiting}>
+                Cancelar envio
+              </button>
+            </>
+          )}
           {pending !== null && (
             <>
               <p className="user">{pending}</p>
-              <p className="assistant waiting">Respondendo…</p>
+              {typedPartial > 0 && <p className="assistant">{partial.slice(0, typedPartial)}</p>}
+              <p className="assistant waiting">{stage ?? 'Respondendo…'}</p>
             </>
           )}
           {error && (
@@ -264,7 +314,7 @@ function HelpView(props: Props): React.JSX.Element {
             </p>
           )}
 
-          {support && (
+          {support && !typing && !firstRequest && (
             <Support
               key={chat.messages.length}
               answered={answered}
@@ -275,70 +325,57 @@ function HelpView(props: Props): React.JSX.Element {
           <div ref={end} />
         </div>
 
-        {!agreed ? (
-          <div className="composer consent">
+        <div className="composer">
+          <button
+            className="square"
+            aria-label="Adicionar captura"
+            title="Adicionar captura à conversa"
+            disabled={capturing || pending !== null || firstRequest || chat?.full === true}
+            onClick={addCapture}
+          >
+            <Icon name="capture" />
+          </button>
+          {chat?.full ? (
             <p>
-              <strong>O que você escrever vai sair do seu computador</strong>, junto com o resumo do
-              print, para o servidor da empresa, o OpenRouter e o provedor do modelo. A imagem não é
-              enviada pelo chat. Não escreva senhas nem dados sigilosos.
+              A conversa chegou ao limite de mensagens.{' '}
+              {support
+                ? 'Procure o suporte.'
+                : 'Para falar com um atendente, ligue “Encaminhar para o suporte” nas Configurações.'}
             </p>
-            <button className="primary" onClick={() => setAgreed(true)}>
-              Entendi, continuar
-            </button>
-          </div>
-        ) : (
-          <div className="composer">
-            <button
-              className="square"
-              aria-label="Adicionar captura"
-              title="Adicionar captura à conversa"
-              disabled={capturing || pending !== null || chat?.full === true}
-              onClick={addCapture}
-            >
-              <Icon name="capture" />
-            </button>
-            {chat?.full ? (
-              <p>
-                A conversa chegou ao limite de mensagens.{' '}
-                {support
-                  ? 'Procure o suporte.'
-                  : 'Para falar com um atendente, ligue “Encaminhar para o suporte” nas Configurações.'}
-              </p>
-            ) : (
-              <>
-                <textarea
-                  ref={input}
-                  className="message-input"
-                  aria-label="Sua mensagem"
-                  placeholder={api ? 'Faça uma pergunta completa…' : 'Pergunte mais alguma coisa…'}
-                  autoFocus
-                  rows={1}
-                  maxLength={api ? API_MAX_QUERY_CHARS : MAX_MESSAGE_CHARS}
-                  readOnly={pending !== null}
-                  value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  onKeyDown={(event) => {
-                    // Enter that only finishes an accent or IME composition does not send
-                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
-                      return
-                    }
-                    event.preventDefault()
-                    void send()
-                  }}
-                />
-                <button
-                  className="primary square"
-                  aria-label="Enviar"
-                  title="Enviar"
-                  disabled={pending !== null || !text.trim()}
-                  onClick={send}
-                >
-                  <Icon name="send" />
-                </button>
-              </>
-            )}
-          </div>
-        )}
+          ) : (
+            <>
+              <textarea
+                ref={input}
+                className="message-input"
+                aria-label="Sua mensagem"
+                placeholder={api ? 'Faça uma pergunta completa…' : 'Pergunte mais alguma coisa…'}
+                autoFocus
+                rows={1}
+                maxLength={api ? API_MAX_QUERY_CHARS : MAX_MESSAGE_CHARS}
+                readOnly={pending !== null || firstRequest}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  // Enter that only finishes an accent or IME composition does not send
+                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
+                    return
+                  }
+                  event.preventDefault()
+                  void send()
+                }}
+              />
+              <button
+                className="primary square"
+                aria-label="Enviar"
+                title="Enviar"
+                disabled={pending !== null || firstRequest || !text.trim()}
+                onClick={send}
+              >
+                <Icon name="send" />
+              </button>
+            </>
+          )}
+        </div>
       </section>
     </div>
   )

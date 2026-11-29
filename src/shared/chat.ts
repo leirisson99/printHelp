@@ -84,6 +84,10 @@ export interface ChatApi {
   copySummary: () => Promise<boolean>
   /** Opens a video in the system browser. False when it was not opened. */
   openVideo: (url: string) => Promise<boolean>
+  /** Own API only: the step it is in while an answer is prepared. */
+  onStage: (listener: (stage: string) => void) => () => void
+  /** Own API only: the summary written so far. It is replaced by the answer when ready. */
+  onPartial: (listener: (text: string) => void) => () => void
   /** Main window only: forgets the conversation. */
   reset: () => Promise<void>
 }
@@ -93,5 +97,7 @@ export const CHAT_SEND_CHANNEL = 'chat:send'
 export const CHAT_SUMMARY_CHANNEL = 'chat:summary'
 export const CHAT_COPY_SUMMARY_CHANNEL = 'chat:copy-summary'
 export const CHAT_OPEN_VIDEO_CHANNEL = 'chat:open-video'
+export const CHAT_STAGE_CHANNEL = 'chat:stage'
+export const CHAT_PARTIAL_CHANNEL = 'chat:partial'
 export const CHAT_RESET_CHANNEL = 'chat:reset'
 export const CHAT_SUPPORT_CHANGED_CHANNEL = 'chat:support-changed'
