@@ -3,13 +3,16 @@ import {
   HOME_CAPTURE_CHANNEL,
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
+  HOME_REMOVE_KEY_CHANNEL,
+  HOME_SET_KEY_CHANNEL,
   HOME_RESUME_CHANNEL,
   HOME_SET_API_CHANNEL,
   HOME_SET_SUPPORT_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeCaptureMode,
   type HomeState,
-  type SetApiResult
+  type SetApiResult,
+  type SetKeyResult
 } from '../shared/home'
 import { ATTACH_CANCEL_CHANNEL, ATTACH_SEND_CHANNEL, ATTACH_START_CHANNEL } from '../shared/attach'
 import {
@@ -115,6 +118,8 @@ export function registerHomeHandlers(
     resume: () => void
     setSupportEnabled: (enabled: boolean) => boolean
     setApi: (url: string, port: string) => SetApiResult
+    setModelKey: (key: string) => SetKeyResult
+    removeModelKey: () => boolean
   }
 ): void {
   const report = (error: unknown): void => console.error('[home] Action failed', error)
@@ -132,6 +137,10 @@ export function registerHomeHandlers(
       ? actions.setApi(url, port)
       : { status: 'failed' }
   )
+  contents.ipc.handle(HOME_SET_KEY_CHANNEL, (_, key: unknown) =>
+    typeof key === 'string' ? actions.setModelKey(key) : { status: 'error', message: '' }
+  )
+  contents.ipc.handle(HOME_REMOVE_KEY_CHANNEL, () => actions.removeModelKey())
   contents.ipc.handle(HOME_SET_SUPPORT_CHANNEL, (_, enabled: unknown) =>
     typeof enabled === 'boolean' ? actions.setSupportEnabled(enabled) : false
   )

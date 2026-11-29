@@ -404,3 +404,14 @@ Os passos dos itens anteriores que mencionam o aviso de envio deixam de valer.
 | 1 | Abrir a tela inicial e a bandeja | Não há "Tela inteira"; os testes anteriores desse botão deixam de valer | |
 | 2 | "Capturar tela" na aba "Ajuda" | Abre a seleção de área do GNOME | |
 | 3 | `printhelp --capture=screen` | A captura de tela inteira continua funcionando, com um ou dois monitores | |
+
+## 032 - Chave do OpenRouter
+
+Requer uma chave válida e a URL da API própria vazia.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Salvar a chave e reabrir o app | "Chave salva"; o campo não mostra a chave | |
+| 2 | Com o `server/` parado, "Pedir ajuda" e perguntar na aba "Ajuda" | Respostas normais | |
+| 3 | Salvar uma chave errada e perguntar | Mensagem de credencial recusada | |
+| 4 | "Apagar chave" | Volta a usar o serviço | |

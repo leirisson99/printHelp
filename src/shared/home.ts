@@ -26,7 +26,11 @@ export interface HomeState {
   api: { url: string; port: string }
   /** The address in use, or null when the company service answers. */
   apiAddress: string | null
+  /** An OpenRouter key is saved. The key itself never leaves the main process. */
+  hasModelKey: boolean
 }
+
+export type SetKeyResult = { status: 'ok' } | { status: 'error'; message: string }
 
 export type SetApiResult =
   { status: 'ok' } | { status: 'invalid'; message: string } | { status: 'failed' }
@@ -40,6 +44,10 @@ export interface HomeApi {
   resumeCapture: () => void
   /** An empty URL goes back to the company service. */
   setApi: (url: string, port: string) => Promise<SetApiResult>
+  /** Saves the OpenRouter key, encrypted. */
+  setModelKey: (key: string) => Promise<SetKeyResult>
+  /** False when it could not be deleted. */
+  removeModelKey: () => Promise<boolean>
   /** False when it could not be saved. */
   setSupportEnabled: (enabled: boolean) => Promise<boolean>
   /** Called when the list of captures or a setting changes. */
@@ -54,3 +62,5 @@ export const HOME_CHANGED_CHANNEL = 'home:changed'
 export const HOME_RESUME_CHANNEL = 'home:resume'
 export const HOME_SET_SUPPORT_CHANNEL = 'home:set-support'
 export const HOME_SET_API_CHANNEL = 'home:set-api'
+export const HOME_SET_KEY_CHANNEL = 'home:set-key'
+export const HOME_REMOVE_KEY_CHANNEL = 'home:remove-key'

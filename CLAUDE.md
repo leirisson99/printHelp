@@ -32,7 +32,8 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 
 ## Etapa 3: Leitura por LLM
 
-- A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita **só pelo serviço em `server/`**. O app nunca contém chave de API.
+- A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita pelo serviço em `server/`. O app não traz nenhuma chave de API embutida.
+- **Exceção, chave do próprio usuário:** com uma chave do OpenRouter salva nas Configurações (e sem API própria), o app chama o modelo direto, reaproveitando os pedidos de `server/src` (mesmo modelo, `zdr` e `data_collection: deny`). A ordem é API própria → chave → serviço. A chave é guardada cifrada pelo cofre do sistema (`safeStorage`; sem cofre, não é salva), nunca vai para o renderer nem para o log. Ela serve para teste e uso pessoal: não distribuir a chave da empresa a clientes.
 - **Exceção, API própria:** com URL e porta preenchidos nas Configurações, o app chama direto `POST /ask/stream` dessa API (ou `POST /ask`, se a rota de etapas não existir) (sem autenticação; HTTPS, ou HTTP só neste computador) para o print e o chat, e não chama o serviço. Se ela falhar, não há reserva. As garantias de provedor sem retenção abaixo não se aplicam a esse caminho,. A API não recebe histórico.
 - O pedido exige provedores sem retenção nem coleta de dados (`zdr`, `data_collection: deny`).
 - A imagem só sai do computador quando o cliente clica em "Pedir ajuda" (ou envia uma captura na conversa). Não há tela de confirmação: o envio é imediato e abre o chat. O chat também não pede confirmação. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.

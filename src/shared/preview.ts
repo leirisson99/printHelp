@@ -19,6 +19,8 @@ export interface PreviewData {
   analysisAvailable: boolean
   /** Where questions and images go when there is an own API; null to use the service. */
   apiAddress: string | null
+  /** The model is called from this computer, with the user's OpenRouter key. */
+  ownKey: boolean
 }
 
 export interface Analysis {

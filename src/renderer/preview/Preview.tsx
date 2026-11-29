@@ -61,6 +61,7 @@ function Preview(): React.JSX.Element {
   const [capture, setCapture] = useState<{ image: HTMLImageElement; size: Size } | null>(null)
   const [analysisAvailable, setAnalysisAvailable] = useState(true)
   const [apiAddress, setApiAddress] = useState<string | null>(null)
+  const [ownKey, setOwnKey] = useState(false)
   // The capture is checked first, then marked
   const [step, setStep] = useState<'review' | 'edit'>('review')
   const [info, setInfo] = useState<CaptureInfo | null>(null)
@@ -149,6 +150,7 @@ function Preview(): React.JSX.Element {
     window.api.preview.getData().then((data) => {
       setAnalysisAvailable(data.analysisAvailable)
       setApiAddress(data.apiAddress)
+      setOwnKey(data.ownKey)
       setInfo(data.info)
       const image = new Image()
       image.onload = () => setCapture({ image, size: { width: data.width, height: data.height } })
@@ -474,7 +476,9 @@ function Preview(): React.JSX.Element {
                   title={
                     apiAddress
                       ? `Envia a imagem e o texto para ${apiAddress}`
-                      : 'Envia a imagem ao servidor da empresa e ao provedor do modelo'
+                      : ownKey
+                        ? 'Envia a imagem ao OpenRouter, com a sua chave'
+                        : 'Envia a imagem ao servidor da empresa e ao provedor do modelo'
                   }
                   onClick={askHelp}
                 >

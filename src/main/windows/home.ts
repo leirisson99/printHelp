@@ -61,9 +61,11 @@ async function state(options: HomeOptions): Promise<HomeState> {
     captureInProgress: options.capture.isOpen(),
     helpConfigured:
       options.settings.apiAddress() !== null ||
+      options.settings.modelKey.has() ||
       (await loadServiceConfig(app.getPath('userData'), process.env)) !== null,
     api: options.settings.api(),
     apiAddress: options.settings.apiAddress(),
+    hasModelKey: options.settings.modelKey.has(),
     capturesFolder: capturesDir(),
     supportEnabled: options.settings.supportEnabled()
   }
@@ -129,6 +131,16 @@ export function showHome(options: HomeOptions): void {
       const result = options.settings.setApi(url, port)
       if (result.status === 'ok') notifyHomeChanged()
       return result
+    },
+    setModelKey: (key) => {
+      const result = options.settings.modelKey.save(key)
+      if (result.status === 'ok') notifyHomeChanged()
+      return result
+    },
+    removeModelKey: () => {
+      const removed = options.settings.modelKey.remove()
+      if (removed) notifyHomeChanged()
+      return removed
     },
     setSupportEnabled: (enabled) => {
       const saved = options.settings.setSupportEnabled(enabled)

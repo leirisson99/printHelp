@@ -8,6 +8,10 @@ export interface ModelOptions {
   model: string
   baseUrl?: string
   timeoutMs?: number
+  /** The app passes its own, which follows the system proxy. */
+  fetch?: typeof fetch
+  /** Lets the caller give up before the time limit. */
+  signal?: AbortSignal
 }
 
 export interface Usage {
@@ -58,15 +62,21 @@ function apiFailure(status: number, error?: ApiError): ServiceError {
 
 async function post(body: object, options: ModelOptions): Promise<ApiResponse> {
   try {
-    const response = await fetch(`${options.baseUrl ?? OPENROUTER_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${options.apiKey}`,
-        'content-type': 'application/json'
-      },
-      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
-      body: JSON.stringify(body)
-    })
+    const timeout = AbortSignal.timeout(options.timeoutMs ?? 60_000)
+    const response = await (options.fetch ?? fetch)(
+      `${options.baseUrl ?? OPENROUTER_URL}/chat/completions`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${options.apiKey}`,
+          'content-type': 'application/json'
+        },
+        // A redirect could take the request and the key somewhere else
+        redirect: 'error',
+        signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+        body: JSON.stringify(body)
+      }
+    )
 
     const answer = (await response.json().catch(() => ({}))) as ApiResponse
     if (!response.ok) throw apiFailure(response.status, answer.error)

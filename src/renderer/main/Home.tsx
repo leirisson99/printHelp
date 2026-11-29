@@ -162,6 +162,71 @@ function ApiForm({ state }: { state: HomeState }): React.JSX.Element {
   )
 }
 
+function KeyForm({ state }: { state: HomeState }): React.JSX.Element {
+  const [key, setKey] = useState('')
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const save = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault()
+    setFeedback(null)
+    try {
+      const result = await window.api.home.setModelKey(key)
+      if (result.status === 'ok') {
+        // The key is not kept on screen
+        setKey('')
+        setFeedback({ ok: true, text: 'Chave salva. Vale a partir da próxima captura.' })
+      } else setFeedback({ ok: false, text: result.message })
+    } catch (error) {
+      console.error(error)
+      setFeedback({ ok: false, text: 'Não foi possível salvar a chave.' })
+    }
+  }
+
+  const remove = async (): Promise<void> => {
+    const removed = await window.api.home.removeModelKey()
+    setFeedback(
+      removed
+        ? { ok: true, text: 'Chave apagada.' }
+        : { ok: false, text: 'Não foi possível apagar a chave.' }
+    )
+  }
+
+  return (
+    <form className="api" onSubmit={(event) => void save(event)}>
+      <strong>Chave do OpenRouter</strong>
+      <p>
+        Usada quando não há API própria: o app chama o modelo direto. A chave é pessoal e o uso é
+        cobrado na conta dela. Não digite a chave da empresa no computador de um cliente.
+      </p>
+      <div>
+        <label>
+          Chave
+          <input
+            type="password"
+            autoComplete="off"
+            placeholder={state.hasModelKey ? 'Chave salva' : 'sk-or-…'}
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={!key.trim()}>
+          Salvar
+        </button>
+        {state.hasModelKey && (
+          <button type="button" onClick={() => void remove()}>
+            Apagar chave
+          </button>
+        )}
+      </div>
+      {feedback && (
+        <p className={feedback.ok ? 'done' : 'failed'} role={feedback.ok ? 'status' : 'alert'}>
+          {feedback.text}
+        </p>
+      )}
+    </form>
+  )
+}
+
 function Settings({ state }: { state: HomeState }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
 
@@ -203,6 +268,7 @@ function Settings({ state }: { state: HomeState }): React.JSX.Element {
         </p>
       )}
       <ApiForm state={state} />
+      <KeyForm state={state} />
       <dl className="settings">
         <dt>Atalho de captura</dt>
         <dd>{state.shortcut}</dd>
@@ -210,9 +276,11 @@ function Settings({ state }: { state: HomeState }): React.JSX.Element {
         <dd>
           {state.apiAddress
             ? `API própria em ${state.apiAddress}`
-            : state.helpConfigured
-              ? 'Configurada neste computador'
-              : 'Não configurada'}
+            : state.hasModelKey
+              ? 'Direto no OpenRouter, com a chave deste computador'
+              : state.helpConfigured
+                ? 'Configurada neste computador'
+                : 'Não configurada'}
         </dd>
         <dt>Pasta das capturas</dt>
         <dd>

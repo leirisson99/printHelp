@@ -1,8 +1,10 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/shared/**/*"],
+  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "server/src/openrouter.ts", "server/src/analyze.ts", "server/src/chat.ts", "server/src/schema.ts", "server/src/errors.ts"],
   "compilerOptions": {
     "composite": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["electron-vite/node"]
   }
 }

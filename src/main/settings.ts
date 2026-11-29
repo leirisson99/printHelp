@@ -2,6 +2,7 @@ import { readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { SetApiResult } from '../shared/home'
 import { parseApiAddress, type ApiSettings } from './apiAddress'
+import { createModelKey, type Cipher, type ModelKey } from './modelKey'
 
 export interface Settings {
   supportEnabled: () => boolean
@@ -11,6 +12,8 @@ export interface Settings {
   /** The address of the own API, or null to use the company service. */
   apiAddress: () => string | null
   setApi: (url: string, port: string) => SetApiResult
+  /** The user's OpenRouter key, used when there is no own API. */
+  modelKey: ModelKey
   /** Called after the support handoff changes. Returns how to stop listening. */
   onChange: (listener: (supportEnabled: boolean) => void) => () => void
 }
@@ -46,7 +49,7 @@ function read(path: string): Stored {
 }
 
 /** Preferences of this computer, kept in `settings.json` in the app data folder. */
-export function createSettings(userData: string): Settings {
+export function createSettings(userData: string, cipher: Cipher | null = null): Settings {
   const path = join(userData, 'settings.json')
   const listeners = new Set<(supportEnabled: boolean) => void>()
   let current = read(path)
@@ -70,6 +73,7 @@ export function createSettings(userData: string): Settings {
   }
 
   return {
+    modelKey: createModelKey(userData, cipher),
     supportEnabled: () => current.supportEnabled,
     api: () => ({ ...current.api }),
     apiAddress: () => address(current.api),

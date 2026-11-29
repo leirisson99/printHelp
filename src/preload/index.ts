@@ -4,6 +4,8 @@ import {
   HOME_CHANGED_CHANNEL,
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
+  HOME_REMOVE_KEY_CHANNEL,
+  HOME_SET_KEY_CHANNEL,
   HOME_RESUME_CHANNEL,
   HOME_SET_API_CHANNEL,
   HOME_SET_SUPPORT_CHANNEL,
@@ -85,6 +87,8 @@ const home: HomeApi = {
   openCapturesFolder: () => ipcRenderer.send(HOME_OPEN_FOLDER_CHANNEL),
   resumeCapture: () => ipcRenderer.send(HOME_RESUME_CHANNEL),
   setApi: (url, port) => ipcRenderer.invoke(HOME_SET_API_CHANNEL, url, port),
+  setModelKey: (key) => ipcRenderer.invoke(HOME_SET_KEY_CHANNEL, key),
+  removeModelKey: () => ipcRenderer.invoke(HOME_REMOVE_KEY_CHANNEL),
   setSupportEnabled: (enabled) => ipcRenderer.invoke(HOME_SET_SUPPORT_CHANNEL, enabled),
   onChanged: (listener) => {
     const handler = (): void => listener()

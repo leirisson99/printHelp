@@ -20,7 +20,7 @@ import {
 } from '../../shared/chat'
 import type { PreviewAction, PreviewReply } from '../../shared/preview'
 import { requestAnalysis } from '../analysis/client'
-import { loadServiceConfig } from '../analysis/config'
+import { resolveService } from '../analysis/service'
 import { requestAsk, type Shrink } from '../chat/apiClient'
 import { createApiHost } from '../chat/apiHost'
 import { analyzeThenSay, createAttachments } from '../chat/attachment'
@@ -83,11 +83,17 @@ export async function showPreview(
   const png = await readFile(capture.path)
   // Decided once per window, so what the notice says is where things go
   const apiAddress = settings.apiAddress()
-  // With the own API the company service is never called
-  const config = apiAddress ? null : await loadServiceConfig(app.getPath('userData'), process.env)
   // net.fetch follows the system proxy settings
   const fetch = (url: string, init: RequestInit): Promise<Response> => net.fetch(url, init)
-  const analysis = createAnalysisSession(capture, png, config, fetch)
+  // With the own API neither the key nor the company service is used
+  const service = apiAddress
+    ? null
+    : await resolveService(settings.modelKey, app.getPath('userData'), process.env, (url, init) =>
+        net.fetch(url as string, init)
+      )
+  const config = service?.config ?? null
+  const serviceFetch = service?.fetch ?? fetch
+  const analysis = createAnalysisSession(capture, png, config, serviceFetch)
   const apiChat = apiAddress
     ? createApiHost(
         (query, image, signal) =>
@@ -105,7 +111,7 @@ export async function showPreview(
       () => analysis.latest()?.analysis ?? null,
       async (context, messages, signal, supportEnabled) =>
         config
-          ? requestChat(config, context, messages, supportEnabled, signal, fetch)
+          ? requestChat(config, context, messages, supportEnabled, signal, serviceFetch)
           : { status: 'error', message: 'O chat não está configurado.' },
       settings.supportEnabled
     )
@@ -195,7 +201,7 @@ export async function showPreview(
       : analyzeThenSay(
           async (image, signal) =>
             config
-              ? requestAnalysis(config, image, signal, fetch)
+              ? requestAnalysis(config, image, signal, serviceFetch)
               : { status: 'error', message: 'A análise não está configurada.' },
           (text) => chat.send(text)
         )
@@ -235,7 +241,8 @@ export async function showPreview(
           windowTitle: capture.metadata.windowTitle
         },
         analysisAvailable: apiAddress !== null || analysis.available,
-        apiAddress
+        apiAddress,
+        ownKey: service?.ownKey ?? false
       },
       help,
       (annotated) =>

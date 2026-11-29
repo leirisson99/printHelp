@@ -9,7 +9,7 @@ export type ServiceReply = AnalyzeReply & { model?: string }
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 const MESSAGES: Record<number, string> = {
-  401: 'O serviço de análise recusou a credencial.',
+  401: 'A credencial foi recusada. Confira a chave ou o serviço.',
   413: 'A imagem é grande demais para ser analisada.',
   422: 'Não foi possível analisar esta imagem.',
   429: 'Muitos pedidos. Aguarde um momento e tente de novo.',

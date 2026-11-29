@@ -1,4 +1,4 @@
-import { app, dialog, nativeTheme } from 'electron'
+import { app, dialog, nativeTheme, safeStorage } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/tray.png?asset'
 import { createCaptureProvider } from './capture'
@@ -67,7 +67,7 @@ function onReady(): void {
   clearTemporaryCaptures()
   app.on('will-quit', clearTemporaryCaptures)
 
-  const settings = createSettings(app.getPath('userData'))
+  const settings = createSettings(app.getPath('userData'), safeStorage)
   const provider = createCaptureProvider(process.platform, process.env, temporaryDir())
   // The main window stays hidden while a capture is being taken and reviewed
   let restoreHome: (() => void) | null = null

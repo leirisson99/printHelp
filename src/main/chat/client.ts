@@ -6,7 +6,7 @@ import type { ServiceConfig } from '../analysis/config'
 const TIMEOUT_MS = 60_000
 
 const MESSAGES: Record<number, string> = {
-  401: 'O serviço recusou a credencial.',
+  401: 'A credencial foi recusada. Confira a chave ou o serviço.',
   413: 'A conversa ficou grande demais.',
   422: 'Não foi possível responder a essa mensagem.',
   429: 'Muitas mensagens seguidas. Aguarde um momento.',
