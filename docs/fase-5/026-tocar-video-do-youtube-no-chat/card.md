@@ -10,10 +10,10 @@ Os trechos de vídeo da resposta abrem no navegador do sistema. O cliente sai do
 O cliente assiste ao trecho dentro da resposta, já no instante certo.
 
 ## Critérios de aceite
-- [ ] CA1: clicar em um trecho mostra o player do YouTube na própria resposta, começando no instante do trecho.
-- [ ] CA2: nada do YouTube é carregado antes desse clique.
-- [ ] CA3: só um player fica aberto por vez, e há um botão para fechá-lo.
-- [ ] CA4: voltar ao editor ou adicionar uma captura interrompe a reprodução.
+- [ ] CA1: cada trecho da resposta mostra o player do YouTube na própria resposta, posicionado no instante do trecho, sem precisar clicar para ele aparecer.
+- [ ] CA2: nenhum vídeo começa a tocar sozinho.
+- [ ] CA3: os players só carregam quando se aproximam da área visível.
+- [ ] CA4: voltar ao editor, trocar de aba ou adicionar uma captura interrompe a reprodução.
 - [ ] CA5: o app monta o endereço do player a partir do identificador validado do vídeo e do instante; um endereço sem identificador válido não ganha player.
 - [ ] CA6: um link "Abrir no navegador" fica disponível no player, para vídeos que não permitem incorporação.
 - [ ] CA7: o player avisa que o vídeo vem do YouTube, que recebe dados de quem assiste.
@@ -22,7 +22,7 @@ O cliente assiste ao trecho dentro da resposta, já no instante certo.
 
 ## Fora de escopo
 - Tocar o arquivo de vídeo servido pela API própria.
-- Miniaturas antes do clique.
+- Impedir dois vídeos tocando ao mesmo tempo.
 - Tela cheia.
 - Transformar o `momento_start` dos passos em link.
 
@@ -45,9 +45,9 @@ O cliente assiste ao trecho dentro da resposta, já no instante certo.
 ### Como testar
 Os testes manuais precisam da API rodando e de internet.
 
-- CA1 e CA6: perguntar algo que devolva vídeo, tocar e abrir no navegador.
-- CA2: conferir os pedidos de rede antes e depois do clique.
-- CA3 e CA4: abrir dois trechos; voltar ao editor com o vídeo tocando.
+- CA1, CA2 e CA6: perguntar algo que devolva vídeo, tocar e abrir no navegador.
+- CA3: com uma resposta longa, conferir os pedidos de rede ao rolar.
+- CA4: voltar ao editor e trocar de aba com o vídeo tocando.
 - CA5: teste unitário com formatos de endereço válidos e inválidos.
 - CA7 e CA8: conferir o aviso, a política de conteúdo e `window.api` dentro do player.
 - CA9: rodar os quatro comandos.
