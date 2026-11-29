@@ -66,6 +66,8 @@ export interface ChatSnapshot {
   needsSupport: boolean
   /** The client turned the support handoff on in the settings. */
   supportEnabled: boolean
+  /** Main window only: where this conversation goes; null is the company service. */
+  apiAddress?: string | null
 }
 
 export type ChatSendResult =
@@ -82,6 +84,8 @@ export interface ChatApi {
   copySummary: () => Promise<boolean>
   /** Opens a video in the system browser. False when it was not opened. */
   openVideo: (url: string) => Promise<boolean>
+  /** Main window only: forgets the conversation. */
+  reset: () => Promise<void>
 }
 
 export const CHAT_SNAPSHOT_CHANNEL = 'chat:snapshot'
@@ -89,4 +93,5 @@ export const CHAT_SEND_CHANNEL = 'chat:send'
 export const CHAT_SUMMARY_CHANNEL = 'chat:summary'
 export const CHAT_COPY_SUMMARY_CHANNEL = 'chat:copy-summary'
 export const CHAT_OPEN_VIDEO_CHANNEL = 'chat:open-video'
+export const CHAT_RESET_CHANNEL = 'chat:reset'
 export const CHAT_SUPPORT_CHANGED_CHANNEL = 'chat:support-changed'

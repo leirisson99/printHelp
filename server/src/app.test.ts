@@ -155,7 +155,7 @@ describe('service', () => {
   it.each([
     ['not JSON', '{'],
     ['no messages', withMessages([])],
-    ['no analysis', { messages: conversation.messages }],
+    ['an invalid analysis', { messages: conversation.messages, analysis: {} }],
     ['an extra field', { ...conversation, imagem: 'x' }],
     ['a system message', withMessages([message('system')])],
     ['an empty message', withMessages([message('user', '   ')])],

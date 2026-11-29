@@ -25,6 +25,7 @@ import {
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
   CHAT_OPEN_VIDEO_CHANNEL,
+  CHAT_RESET_CHANNEL,
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL,
@@ -61,7 +62,8 @@ const chat: ChatApi = {
   },
   getSummary: () => ipcRenderer.invoke(CHAT_SUMMARY_CHANNEL),
   copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL),
-  openVideo: (url) => ipcRenderer.invoke(CHAT_OPEN_VIDEO_CHANNEL, url)
+  openVideo: (url) => ipcRenderer.invoke(CHAT_OPEN_VIDEO_CHANNEL, url),
+  reset: () => ipcRenderer.invoke(CHAT_RESET_CHANNEL)
 }
 
 const home: HomeApi = {

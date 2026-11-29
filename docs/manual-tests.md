@@ -328,7 +328,7 @@ Requer a API rodando em `http://127.0.0.1:8000`.
 | Nº | Passo | Resultado esperado | Ubuntu Wayland |
 |----|-------|--------------------|----------------|
 | 1 | Fazer uma pergunta que devolva vídeo | Cada trecho mostra instante, título, o que mostra e a frase | |
-| 2 | Clicar em um trecho | O navegador abre o YouTube no instante certo; o app não muda de tela | |
+| 2 | Clicar em "Abrir no navegador" em um trecho | O navegador abre o YouTube no instante certo; o app não muda de tela | |
 | 3 | Perguntar algo que tenha FAQ | FAQ com título, pergunta e passos; os relacionados sem repetir o usado | |
 | 4 | Clicar em uma pergunta relacionada | O texto vai para o campo e não é enviado | |
 
@@ -338,8 +338,21 @@ Requer a API rodando em `http://127.0.0.1:8000` e internet.
 
 | Nº | Passo | Resultado esperado | Ubuntu Wayland |
 |----|-------|--------------------|----------------|
-| 1 | Clicar em um trecho de vídeo | O vídeo toca na resposta, no instante do trecho, com som | |
-| 2 | Clicar em outro trecho | O anterior fecha | |
-| 3 | Com o vídeo tocando, voltar ao editor e reabrir o chat | O som para e o player não volta sozinho | |
+| 1 | Fazer uma pergunta que devolva vídeo | Cada trecho já mostra o player, parado, no instante certo | |
+| 2 | Tocar um vídeo | Toca com som a partir do trecho | |
+| 3 | Com o vídeo tocando, voltar ao editor ou trocar de aba | O som para | |
 | 4 | Clicar em "Abrir no navegador" no player | O navegador abre o mesmo trecho | |
 | 5 | Repetir o passo 1 no app instalado (`npm run dist:linux`) | Sem erro 153 | |
+
+## 027 - Chat na aba Ajuda
+
+Requer a API própria ou o serviço atualizado rodando.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Abrir "Ajuda" | Instruções e aviso de envio antes do primeiro texto | |
+| 2 | Perguntar, trocar de aba, fechar e reabrir a janela | A conversa continua | |
+| 3 | "Nova conversa" | A conversa é apagada e o aviso volta | |
+| 4 | Com a API, tocar um vídeo e trocar de aba | O som para | |
+| 5 | Sem endereço, perguntar | O serviço responde sem dizer que viu uma tela | |
+| 6 | "Capturar tela" | A janela some, a captura segue o fluxo normal | |

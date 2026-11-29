@@ -26,7 +26,9 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 - O chat recebe a análise do print, nunca a imagem. A conversa não é gravada, nem no serviço nem no app.
 - Mesmas regras de privacidade da Etapa 3 (só pelo serviço, provedores sem retenção).
 
-- Com a API própria, um trecho de vídeo pode tocar no chat pelo player do YouTube (`youtube-nocookie.com`). É o único conteúdo externo da janela: só carrega no clique, e o app se identifica no `Referer` desse pedido (sem isso, erro 153).
+- Com a API própria, os trechos de vídeo da resposta aparecem no chat com o player do YouTube (`youtube-nocookie.com`), sem tocar sozinhos. É o único conteúdo externo da janela: o YouTube recebe dados assim que o player aparece, e o app se identifica no `Referer` desse pedido (sem isso, erro 153).
+
+- A aba "Ajuda" da janela principal tem um chat só de texto, sem print: o serviço recebe o pedido sem `analysis`. A conversa vale enquanto o app está aberto.
 
 ## Etapa 3: Leitura por LLM
 

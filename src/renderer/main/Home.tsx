@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { HomeCaptureMode, HomeState } from '../../shared/home'
 import TitleBar from '../shared/TitleBar'
+import HelpChat from './HelpChat'
 import { Icon, type HomeIconName } from './icons'
 
 type Page = 'captures' | 'help' | 'settings'
@@ -91,33 +92,6 @@ function Captures({ state }: { state: HomeState }): React.JSX.Element {
           </ul>
         )}
       </section>
-    </>
-  )
-}
-
-function Help({ state }: { state: HomeState }): React.JSX.Element {
-  return (
-    <>
-      <header>
-        <h1>Ajuda</h1>
-        <p>Como pedir ajuda sobre uma tela.</p>
-      </header>
-      <ol className="steps">
-        <li>Capture a tela com um dos botões em “Capturas” ou com o atalho {state.shortcut}.</li>
-        <li>Marque o problema e pixele os dados que não devem sair do computador.</li>
-        <li>Clique em “Pedir ajuda”, confira o aviso e envie.</li>
-        <li>
-          {state.apiAddress
-            ? 'Converse com o assistente. Cada pergunta é respondida sozinha.'
-            : 'Converse com o assistente. Ele ainda não consulta os manuais da empresa.'}
-        </li>
-      </ol>
-      {state.isWayland && (
-        <p>
-          Se o atalho não funcionar, crie um em Configurações do GNOME → Teclado → Atalhos
-          personalizados, com o comando <code>printhelp --capture=area</code>.
-        </p>
-      )}
     </>
   )
 }
@@ -284,11 +258,11 @@ function Home(): React.JSX.Element {
             </div>
           )}
         </nav>
-        <main>
+        <main hidden={page === 'help'}>
           {state && page === 'captures' && <Captures state={state} />}
-          {state && page === 'help' && <Help state={state} />}
           {state && page === 'settings' && <Settings state={state} />}
         </main>
+        {state && <HelpChat open={page === 'help'} state={state} />}
       </div>
     </div>
   )

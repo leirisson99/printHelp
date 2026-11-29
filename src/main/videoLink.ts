@@ -28,5 +28,5 @@ export function videoEmbed(value: unknown, start: number): string | null {
         : /^\/(?:embed|shorts)\/([^/]+)$/.exec(url.pathname)?.[1]
   if (!id || !VIDEO_ID.test(id)) return null
   // Built from the id only: nothing else of the received address reaches the player
-  return `https://www.youtube-nocookie.com/embed/${id}?start=${Math.floor(start)}&autoplay=1&rel=0`
+  return `https://www.youtube-nocookie.com/embed/${id}?start=${Math.floor(start)}&rel=0`
 }

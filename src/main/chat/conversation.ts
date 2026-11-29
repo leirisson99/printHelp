@@ -12,7 +12,7 @@ import type { ChatAnswer } from './client'
 const MAX_ANSWER_CHARS = 8000
 
 export type AskService = (
-  analysis: Analysis,
+  analysis: Analysis | null,
   messages: ChatMessage[],
   signal: AbortSignal,
   supportEnabled: boolean
@@ -25,9 +25,9 @@ export interface Conversation {
   cancel: () => void
 }
 
-/** One conversation, kept only in memory. */
+/** One conversation, kept only in memory. `analysis` is null without a print. */
 export function createConversation(
-  analysis: Analysis,
+  analysis: Analysis | null,
   ask: AskService,
   supportEnabled: () => boolean
 ): Conversation {
@@ -36,9 +36,9 @@ export function createConversation(
   let needsSupport = false
 
   const snapshot = (): ChatSnapshot => ({
-    tela: analysis.tela,
-    erro: analysis.erro,
-    contexto: analysis.contexto,
+    tela: analysis?.tela ?? '',
+    erro: analysis?.erro ?? null,
+    contexto: analysis?.contexto ?? '',
     messages: [...messages],
     full: messages.length + 1 > MAX_MESSAGES,
     needsSupport,

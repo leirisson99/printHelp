@@ -87,6 +87,23 @@ describe('createChat', () => {
     }
   })
 
+  it('talks without a print, and does not claim to have seen a screen', async () => {
+    content = JSON.stringify({ resposta: 'ok', precisaSuporte: false })
+    const messages: ChatRequest['messages'] = [{ role: 'user', content: 'primeira' }]
+    expect(chatRequestSchema.safeParse({ messages }).success).toBe(true)
+
+    await createChat({
+      apiKey: 'k',
+      model: 'anthropic/claude-haiku-5.5',
+      baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    })({ messages })
+
+    const [system, first] = received.messages
+    expect(system.content).toContain('Nenhuma captura de tela foi enviada')
+    expect(system.content).toContain('Nunca invente')
+    expect(first).toEqual({ role: 'user', content: 'primeira' })
+  })
+
   it('accepts the handoff flag only as a boolean', () => {
     const parse = (suporte: unknown): boolean =>
       chatRequestSchema.safeParse({ ...request, suporte }).success

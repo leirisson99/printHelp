@@ -39,15 +39,14 @@ function apiMessage({ role, content, attachment, avisos, passos, bomSaber }: Cha
   ].join('\n')
 }
 
-/** The summary when the own API answers: it gives no reading of the screen. */
-export function apiSummary(messages: ChatMessage[], now: Date): string {
+/** The summary when there is no reading of the screen: own API or conversation without a print. */
+export function apiSummary(messages: ChatMessage[], now: Date, withPrint = true): string {
   return [
     'Pedido de suporte - PrintHelp',
     `Data: ${now.toLocaleString('pt-BR')}`,
     '',
     'Conversa:',
     messages.map(apiMessage).join('\n\n'),
-    '',
-    'Anexe o print a esta mensagem.'
+    ...(withPrint ? ['', 'Anexe o print a esta mensagem.'] : [])
   ].join('\n')
 }

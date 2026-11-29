@@ -29,7 +29,12 @@ const NOT_FOUND =
 type Entry = { message: ChatMessage; outOfScope: boolean }
 
 /** The conversation with the own API, kept only in memory. */
-export function createApiHost(ask: AskApi, supportEnabled: () => boolean): ApiHost {
+export function createApiHost(
+  ask: AskApi,
+  supportEnabled: () => boolean,
+  /** False in the conversation of the main window, which has no capture. */
+  withPrint = true
+): ApiHost {
   const entries: Entry[] = []
   let running: AbortController | null = null
 
@@ -105,7 +110,7 @@ export function createApiHost(ask: AskApi, supportEnabled: () => boolean): ApiHo
 
     summary(now) {
       if (!supportEnabled() || entries.length === 0) return ''
-      return apiSummary(snapshot().messages, now)
+      return apiSummary(snapshot().messages, now, withPrint)
     },
 
     cancel() {

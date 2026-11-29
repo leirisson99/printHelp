@@ -29,7 +29,7 @@ describe('videoUrl', () => {
 })
 
 describe('videoEmbed', () => {
-  const player = 'https://www.youtube-nocookie.com/embed/azrjDYw48C4?start=252&autoplay=1&rel=0'
+  const player = 'https://www.youtube-nocookie.com/embed/azrjDYw48C4?start=252&rel=0'
 
   it.each([
     'https://www.youtube.com/watch?v=azrjDYw48C4&t=9s',

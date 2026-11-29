@@ -21,7 +21,8 @@ const failure = (message: string): ChatAnswer => ({ status: 'error', message })
 
 export async function requestChat(
   config: ServiceConfig,
-  analysis: Analysis,
+  /** Null in a conversation without a print. */
+  analysis: Analysis | null,
   messages: ChatMessage[],
   supportEnabled: boolean,
   signal: AbortSignal,
@@ -36,7 +37,11 @@ export async function requestChat(
         authorization: `Bearer ${config.token}`,
         'content-type': 'application/json'
       },
-      body: JSON.stringify({ analysis, messages, suporte: supportEnabled }),
+      body: JSON.stringify({
+        ...(analysis && { analysis }),
+        messages,
+        suporte: supportEnabled
+      }),
       // A redirect could take the conversation and the credential somewhere else
       redirect: 'error',
       signal: AbortSignal.any([signal, timeout])

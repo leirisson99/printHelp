@@ -20,6 +20,7 @@ import {
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
   CHAT_OPEN_VIDEO_CHANNEL,
+  CHAT_RESET_CHANNEL,
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL
@@ -96,6 +97,10 @@ export function registerChatHandlers(
   })
   contents.ipc.handle(CHAT_SNAPSHOT_CHANNEL, () => chat.snapshot())
   contents.ipc.handle(CHAT_SEND_CHANNEL, (_, text: unknown) => chat.send(text))
+}
+
+export function registerChatReset(contents: WebContents, reset: () => void): void {
+  contents.ipc.handle(CHAT_RESET_CHANNEL, () => reset())
 }
 
 const CAPTURE_MODES: readonly unknown[] = ['area', 'screen', 'window']

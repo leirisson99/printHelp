@@ -1,4 +1,5 @@
 @import '../shared/theme.css';
+@import '../shared/chat.css';
 
 .home {
   flex: 1;
@@ -206,12 +207,6 @@ button.card {
   font-size: 12px;
 }
 
-.steps {
-  margin: 0;
-  padding-left: 20px;
-  line-height: 1.9;
-}
-
 code {
   font-family: var(--mono);
   font-size: 13px;
@@ -352,4 +347,36 @@ main > .error {
 
 .api p.failed {
   color: var(--danger);
+}
+
+main[hidden],
+.help-page[hidden] {
+  display: none;
+}
+
+.help-page header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-page header h1 {
+  margin: 0 auto 0 0;
+}
+
+.how-to {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.messages .how-to p {
+  max-width: none;
+  padding: 0;
+}
+
+.how-to ol {
+  margin: 4px 0;
+  padding-left: 20px;
 }

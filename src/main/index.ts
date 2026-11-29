@@ -23,6 +23,7 @@ import {
   temporaryDir
 } from './storage'
 import { createTray, setTrayMenu } from './tray'
+import { createAppHelpChat } from './windows/helpChat'
 import { hideHome, notifyHomeChanged, showHome, type HomeOptions } from './windows/home'
 import { focusPreview, hasPreview, showPreview } from './windows/preview'
 
@@ -122,6 +123,7 @@ function onReady(): void {
     shortcut,
     onCapture: capture,
     settings,
+    chat: createAppHelpChat(settings),
     capture: { isOpen: hasPreview, focus: focusPreview }
   }
   openHome = () => showHome(home)

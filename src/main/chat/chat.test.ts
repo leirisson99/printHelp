@@ -129,7 +129,7 @@ describe('createChatHost', () => {
 
     latest = { ...analysis, tela: 'terceira' }
     expect(host.snapshot()?.tela).toBe('segunda')
-    expect(ask.mock.calls[0][0].tela).toBe('segunda')
+    expect(ask.mock.calls[0][0]!.tela).toBe('segunda')
   })
 })
 

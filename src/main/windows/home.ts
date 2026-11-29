@@ -1,14 +1,21 @@
-import { app, BrowserWindow, nativeImage, screen, shell } from 'electron'
+import { app, BrowserWindow, clipboard, nativeImage, screen, shell } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
 import { HOME_CHANGED_CHANNEL, type HomeState, type RecentCapture } from '../../shared/home'
 import { loadServiceConfig } from '../analysis/config'
 import type { CaptureMode } from '../capture/types'
+import type { HelpChat } from '../chat/helpChat'
 import { captureButtons, describeCapture, MAX_RECENT } from '../homeView'
-import { registerHomeHandlers, registerWindowControls } from '../ipc'
+import {
+  registerChatHandlers,
+  registerChatReset,
+  registerHomeHandlers,
+  registerWindowControls
+} from '../ipc'
 import type { Settings } from '../settings'
 import { capturesDir, getAnalysis, getCapture, listCaptures } from '../storage'
+import { allowVideoPlayer } from './videoPlayer'
 import { secureWebPreferences } from './webPreferences'
 
 const THUMBNAIL_WIDTH = 420
@@ -18,6 +25,8 @@ export interface HomeOptions {
   shortcut: string
   onCapture: (mode: CaptureMode) => void
   settings: Settings
+  /** Outlives the window, so the conversation is still there when it reopens. */
+  chat: HelpChat
   /** The capture window, if one is open. */
   capture: { isOpen: () => boolean; focus: () => void }
 }
@@ -88,6 +97,24 @@ export function showHome(options: HomeOptions): void {
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  allowVideoPlayer(window.webContents.session)
+  registerChatHandlers(
+    window.webContents,
+    {
+      ...options.chat,
+      send: async (text) => {
+        try {
+          return await options.chat.send(text)
+        } finally {
+          // A window reopened while waiting learns about the answer
+          notifyHomeChanged()
+        }
+      }
+    },
+    (text) => clipboard.writeText(text),
+    (url) => shell.openExternal(url)
+  )
+  registerChatReset(window.webContents, () => options.chat.reset())
   window.once('ready-to-show', () => window.show())
   window.once('closed', () => {
     current = null
