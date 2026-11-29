@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ATTACHMENT_HEADER } from '../../shared/attach'
 import {
   API_MAX_QUERY_CHARS,
+  formatTime,
   MAX_MESSAGE_CHARS,
+  type ChatFaq,
   type ChatMessage,
   type ChatSnapshot
 } from '../../shared/chat'
@@ -57,11 +59,41 @@ function loadImage(source: string): Promise<HTMLImageElement> {
   })
 }
 
-/** The text of a message and, with the own API, its notices and steps. */
-function Message({ message }: { message: ChatMessage }): React.JSX.Element {
+function Faq({ faq }: { faq: ChatFaq }): React.JSX.Element {
+  return (
+    <>
+      <strong>{faq.titulo}</strong>
+      {faq.pergunta && <span>{faq.pergunta}</span>}
+      {faq.passos.length > 0 && (
+        <ol>
+          {faq.passos.map((passo, index) => (
+            <li key={index}>{passo}</li>
+          ))}
+        </ol>
+      )}
+    </>
+  )
+}
+
+interface MessageProps {
+  message: ChatMessage
+  /** A related question was chosen; null when no new message can be written. */
+  onAsk: ((question: string) => void) | null
+  /** The moment of this message being played. */
+  playing: number | null
+  onPlay: (moment: number | null) => void
+}
+
+/** The text of a message and, with the own API, everything that came with it. */
+function Message({ message, onAsk, playing, onPlay }: MessageProps): React.JSX.Element {
   const { role, content, avisos = [], passos = [], bomSaber = [] } = message
-  if (avisos.length + passos.length + bomSaber.length === 0) {
-    return <p className={role}>{content}</p>
+  const { momentos = [], faq, faqsRelacionados = [], perguntas = [] } = message
+  const [videoFailed, setVideoFailed] = useState(false)
+  const lists = [avisos, passos, bomSaber, momentos, faqsRelacionados, perguntas]
+  if (!faq && lists.every((list) => list.length === 0)) return <p className={role}>{content}</p>
+
+  const openVideo = async (url: string): Promise<void> => {
+    setVideoFailed(!(await window.api.chat.openVideo(url)))
   }
   return (
     <div className="answer">
@@ -100,6 +132,86 @@ function Message({ message }: { message: ChatMessage }): React.JSX.Element {
           </ul>
         </>
       )}
+      {momentos.length > 0 && (
+        <>
+          <h3>No vídeo</h3>
+          <ul className="moments">
+            {momentos.map(({ titulo, rotulo, quote, start, url, embed }, index) => {
+              const details = (
+                <>
+                  <strong>
+                    {formatTime(start)} · {titulo}
+                  </strong>
+                  {rotulo && <span>{rotulo}</span>}
+                  {quote && <span className="quote">“{quote}”</span>}
+                </>
+              )
+              return (
+                <li key={index}>
+                  {url ? (
+                    <button
+                      title={embed ? 'Assistir aqui' : 'Abrir no navegador'}
+                      aria-expanded={embed ? playing === index : undefined}
+                      onClick={() => (embed ? onPlay(index) : openVideo(url))}
+                    >
+                      {details}
+                    </button>
+                  ) : (
+                    <div>{details}</div>
+                  )}
+                  {url && embed && playing === index && (
+                    <div className="player">
+                      <iframe
+                        src={embed}
+                        title={titulo}
+                        allow="autoplay; encrypted-media"
+                        // No popups and no navigation of the app window
+                        sandbox="allow-scripts allow-same-origin allow-presentation"
+                      />
+                      <small>Vídeo do YouTube, que recebe dados de quem assiste.</small>
+                      <div className="actions">
+                        <button onClick={() => openVideo(url)}>Abrir no navegador</button>
+                        <button onClick={() => onPlay(null)}>Fechar vídeo</button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          {videoFailed && <span role="alert">Não foi possível abrir o vídeo.</span>}
+        </>
+      )}
+      {faq && (
+        <>
+          <h3>FAQ</h3>
+          <Faq faq={faq} />
+        </>
+      )}
+      {faqsRelacionados.length > 0 && (
+        <>
+          <h3>FAQs relacionados</h3>
+          <ul>
+            {faqsRelacionados.map((item, index) => (
+              <li key={index}>
+                <Faq faq={{ ...item, passos: [] }} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {perguntas.length > 0 && (
+        <>
+          <h3>Perguntas relacionadas</h3>
+          <div className="related">
+            {perguntas.map((pergunta, index) => (
+              <button key={index} disabled={!onAsk} onClick={() => onAsk?.(pergunta)}>
+                {pergunta}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -118,6 +230,11 @@ function HelpView(props: Props): React.JSX.Element {
   const [summary, setSummary] = useState<string | null>(null)
   const [copied, setCopied] = useState<boolean | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  // One video at a time in the whole conversation
+  const [playing, setPlaying] = useState<{ message: number; moment: number } | null>(null)
+  // The view stays mounted when closed, so the video has to be removed
+  if (!open && playing) setPlaying(null)
   // A new capture being prepared for the conversation
   const [attaching, setAttaching] = useState<NewImage | null>(null)
   const [capturing, setCapturing] = useState(false)
@@ -167,6 +284,12 @@ function HelpView(props: Props): React.JSX.Element {
     }
   }
 
+  // Only fills the field: the user still reviews and sends it
+  const suggest = (question: string): void => {
+    setText(question.slice(0, API_MAX_QUERY_CHARS))
+    input.current?.focus()
+  }
+
   const showSummary = async (): Promise<void> => {
     setCopied(null)
     setSummary(await window.api.chat.getSummary())
@@ -174,6 +297,7 @@ function HelpView(props: Props): React.JSX.Element {
 
   const addCapture = async (): Promise<void> => {
     setCapturing(true)
+    setPlaying(null)
     setError(null)
     setAttachError(null)
     try {
@@ -301,7 +425,16 @@ function HelpView(props: Props): React.JSX.Element {
                 </figure>
               )
             }
-            return <Message key={index} message={message} />
+            const canAsk = pending === null && !chat.full
+            return (
+              <Message
+                key={index}
+                message={message}
+                onAsk={canAsk ? suggest : null}
+                playing={playing?.message === index ? playing.moment : null}
+                onPlay={(moment) => setPlaying(moment === null ? null : { message: index, moment })}
+              />
+            )
           })}
           {pending !== null && (
             <>
@@ -396,6 +529,7 @@ function HelpView(props: Props): React.JSX.Element {
             ) : (
               <>
                 <textarea
+                  ref={input}
                   className="message-input"
                   aria-label="Sua mensagem"
                   placeholder={api ? 'Faça uma pergunta completa…' : 'Pergunte mais alguma coisa…'}

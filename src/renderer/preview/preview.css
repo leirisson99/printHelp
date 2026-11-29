@@ -719,6 +719,11 @@ button.with-icon {
   text-align: left;
 }
 
+/* The player needs the width, not only what the text takes */
+.messages .answer:has(.player) {
+  width: min(640px, 88%);
+}
+
 .messages .answer {
   align-self: flex-start;
   max-width: 88%;
@@ -754,4 +759,79 @@ button.with-icon {
 .answer .path {
   color: var(--muted);
   font-size: 12px;
+}
+
+.answer > strong,
+.answer > span {
+  display: block;
+}
+
+.answer ul.moments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.moments li > button,
+.moments li > div:not(.player) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.moments strong {
+  display: block;
+  font-size: 13px;
+}
+
+.moments button strong {
+  color: var(--accent);
+}
+
+.moments span {
+  font-size: 12px;
+}
+
+.moments .quote {
+  color: var(--muted);
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.related button {
+  text-align: left;
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.player iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+}
+
+.moments .player .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moments .player .actions button {
+  width: auto;
 }

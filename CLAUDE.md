@@ -26,6 +26,8 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 - O chat recebe a análise do print, nunca a imagem. A conversa não é gravada, nem no serviço nem no app.
 - Mesmas regras de privacidade da Etapa 3 (só pelo serviço, provedores sem retenção).
 
+- Com a API própria, um trecho de vídeo pode tocar no chat pelo player do YouTube (`youtube-nocookie.com`). É o único conteúdo externo da janela: só carrega no clique, e o app se identifica no `Referer` desse pedido (sem isso, erro 153).
+
 ## Etapa 3: Leitura por LLM
 
 - A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita **só pelo serviço em `server/`**. O app nunca contém chave de API.

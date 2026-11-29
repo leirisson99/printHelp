@@ -24,6 +24,7 @@ import {
 } from '../shared/window'
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
+  CHAT_OPEN_VIDEO_CHANNEL,
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL,
@@ -59,7 +60,8 @@ const chat: ChatApi = {
     return () => ipcRenderer.removeListener(CHAT_SUPPORT_CHANGED_CHANNEL, handler)
   },
   getSummary: () => ipcRenderer.invoke(CHAT_SUMMARY_CHANNEL),
-  copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL)
+  copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL),
+  openVideo: (url) => ipcRenderer.invoke(CHAT_OPEN_VIDEO_CHANNEL, url)
 }
 
 const home: HomeApi = {

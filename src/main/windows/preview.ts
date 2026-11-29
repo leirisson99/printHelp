@@ -6,7 +6,8 @@ import {
   dialog,
   nativeImage,
   net,
-  screen
+  screen,
+  shell
 } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
@@ -34,6 +35,7 @@ import {
 import type { Settings } from '../settings'
 import { saveImageAs } from '../saveImageAs'
 import { discardCapture } from '../storage'
+import { allowVideoPlayer } from './videoPlayer'
 import { secureWebPreferences } from './webPreferences'
 
 // Gives the compositor time to remove the window before another capture
@@ -139,6 +141,7 @@ export async function showPreview(
     openHome: () => home.open()
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  allowVideoPlayer(window.webContents.session)
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.once('ready-to-show', () => window.show())
   home.changed()
@@ -188,7 +191,12 @@ export async function showPreview(
       setTimeout(() => resolve(result), CLOSE_SETTLE_MS)
     })
 
-    registerChatHandlers(window.webContents, chat, (text) => clipboard.writeText(text))
+    registerChatHandlers(
+      window.webContents,
+      chat,
+      (text) => clipboard.writeText(text),
+      (url) => shell.openExternal(url)
+    )
     registerAttachHandlers(window.webContents, attachments)
     registerPreviewHandlers(
       window.webContents,

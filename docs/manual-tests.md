@@ -320,3 +320,26 @@ Requer a API rodando em `http://127.0.0.1:8000`.
 | 6 | Parar a API e enviar | Mensagem em português, o texto continua no campo e o Claude não responde | |
 | 7 | Com a janela da captura aberta, mudar o endereço | A conversa aberta continua no endereço anterior | |
 | 8 | Apagar a URL, salvar e capturar de novo | Volta o fluxo com o serviço | |
+
+## 025 - Vídeos, FAQ e perguntas relacionadas
+
+Requer a API rodando em `http://127.0.0.1:8000`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Fazer uma pergunta que devolva vídeo | Cada trecho mostra instante, título, o que mostra e a frase | |
+| 2 | Clicar em um trecho | O navegador abre o YouTube no instante certo; o app não muda de tela | |
+| 3 | Perguntar algo que tenha FAQ | FAQ com título, pergunta e passos; os relacionados sem repetir o usado | |
+| 4 | Clicar em uma pergunta relacionada | O texto vai para o campo e não é enviado | |
+
+## 026 - Vídeo do YouTube no chat
+
+Requer a API rodando em `http://127.0.0.1:8000` e internet.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Clicar em um trecho de vídeo | O vídeo toca na resposta, no instante do trecho, com som | |
+| 2 | Clicar em outro trecho | O anterior fecha | |
+| 3 | Com o vídeo tocando, voltar ao editor e reabrir o chat | O som para e o player não volta sozinho | |
+| 4 | Clicar em "Abrir no navegador" no player | O navegador abre o mesmo trecho | |
+| 5 | Repetir o passo 1 no app instalado (`npm run dist:linux`) | Sem erro 153 | |

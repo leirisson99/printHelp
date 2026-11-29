@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatTime } from '../../shared/chat'
 import type { Fetch } from '../analysis/client'
-import { fitImage, MAX_IMAGE_BYTES, requestAsk, type ApiAnswer, type Shrink } from './apiClient'
+import {
+  fitImage,
+  MAX_IMAGE_BYTES,
+  parseReply,
+  requestAsk,
+  type ApiAnswer,
+  type Shrink
+} from './apiClient'
 import { createApiHost, type AskApi } from './apiHost'
 
 const body = {
@@ -42,6 +50,10 @@ describe('requestAsk', () => {
         avisos: ['Cuidado'],
         passos: [{ titulo: 'Abrir', descricao: '', caminho: ['Processos', 'Vínculo'] }],
         bomSaber: ['Dica'],
+        momentos: [],
+        faq: null,
+        faqsRelacionados: [],
+        perguntas: [],
         foraDoEscopo: false
       }
     })
@@ -92,6 +104,52 @@ describe('requestAsk', () => {
   })
 })
 
+describe('parseReply extras', () => {
+  const faq = { faq_id: 'faq_a', titulo: 'FAQ', pergunta: 'Como?', passos: ['Abrir'] }
+  const moment = {
+    titulo: 'Vídeo',
+    rotulo: 'o cadastro',
+    quote: 'clique aqui',
+    start: 252,
+    youtube_url: 'https://youtu.be/a?t=252'
+  }
+
+  it('keeps videos, FAQs and related questions, without repeating the FAQ used', () => {
+    const reply = parseReply({
+      ...body,
+      momentos: [moment, { ...moment, youtube_url: 'https://exemplo.com' }],
+      faq,
+      faqs_relacionados: [faq, { ...faq, faq_id: 'faq_b', titulo: 'Outro' }],
+      perguntas_relacionadas: [' E depois? ']
+    })!
+
+    expect(reply.momentos.map(({ url }) => url)).toEqual([moment.youtube_url, null])
+    expect(reply.faq).toEqual({ titulo: 'FAQ', pergunta: 'Como?', passos: ['Abrir'] })
+    expect(reply.faqsRelacionados.map(({ titulo }) => titulo)).toEqual(['Outro'])
+    expect(reply.perguntas).toEqual(['E depois?'])
+  })
+
+  it('leaves out bad items and keeps the rest of the answer', () => {
+    const reply = parseReply({
+      ...body,
+      momentos: [null, {}, { ...moment, start: -1 }, { ...moment, start: '1' }, moment],
+      faq: { titulo: 1 },
+      faqs_relacionados: 'x',
+      perguntas_relacionadas: [1, '  ', 'Como?']
+    })!
+
+    expect(reply.resposta).toBe('Abra Processos.')
+    expect(reply.momentos).toHaveLength(1)
+    expect(reply.faq).toBeNull()
+    expect(reply.faqsRelacionados).toEqual([])
+    expect(reply.perguntas).toEqual(['Como?'])
+  })
+
+  it('shows the time of a moment in minutes and seconds', () => {
+    expect([252, 5.9, 3600].map(formatTime)).toEqual(['4:12', '0:05', '60:00'])
+  })
+})
+
 describe('fitImage', () => {
   it('keeps a small PNG and shrinks a large one until it fits', () => {
     expect(fitImage(png, noShrink)).toEqual({ data: png, type: 'image/png' })
@@ -110,6 +168,10 @@ describe('createApiHost', () => {
     avisos: [],
     passos: [],
     bomSaber: [],
+    momentos: [],
+    faq: null,
+    faqsRelacionados: [],
+    perguntas: [],
     foraDoEscopo: true
   }
   const ok: AskApi = async () => ({ status: 'ok', reply })

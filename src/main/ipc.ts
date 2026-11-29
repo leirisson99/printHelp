@@ -19,12 +19,14 @@ import {
 } from '../shared/window'
 import {
   CHAT_COPY_SUMMARY_CHANNEL,
+  CHAT_OPEN_VIDEO_CHANNEL,
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL
 } from '../shared/chat'
 import type { Attachments } from './chat/attachment'
 import type { ChatHost } from './chat/host'
+import { videoUrl } from './videoLink'
 import {
   PREVIEW_ANALYZE_CHANNEL,
   PREVIEW_CANCEL_ANALYSIS_CHANNEL,
@@ -64,8 +66,21 @@ export function registerPreviewHandlers(
 export function registerChatHandlers(
   contents: WebContents,
   chat: ChatHost,
-  copyText: (text: string) => Promise<void>
+  copyText: (text: string) => Promise<void>,
+  openExternal: (url: string) => Promise<void>
 ): void {
+  contents.ipc.handle(CHAT_OPEN_VIDEO_CHANNEL, async (_, value: unknown) => {
+    // Checked here: the renderer cannot open any other address
+    const url = videoUrl(value)
+    if (!url) return false
+    try {
+      await openExternal(url)
+      return true
+    } catch (error) {
+      console.error('[chat] Could not open the video', (error as Error).name)
+      return false
+    }
+  })
   contents.ipc.handle(CHAT_SUMMARY_CHANNEL, () => chat.summary(new Date()))
   contents.ipc.handle(CHAT_COPY_SUMMARY_CHANNEL, async () => {
     // Built here, so only the summary can be written to the clipboard

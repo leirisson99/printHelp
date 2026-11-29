@@ -1,5 +1,6 @@
-import type { ChatStep } from '../../shared/chat'
+import type { ChatFaq, ChatMoment, ChatStep } from '../../shared/chat'
 import type { Fetch } from '../analysis/client'
+import { videoEmbed, videoUrl } from '../videoLink'
 
 const TIMEOUT_MS = 60_000
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -24,6 +25,10 @@ export interface ApiReply {
   avisos: string[]
   passos: ChatStep[]
   bomSaber: string[]
+  momentos: ChatMoment[]
+  faq: ChatFaq | null
+  faqsRelacionados: ChatFaq[]
+  perguntas: string[]
   foraDoEscopo: boolean
 }
 
@@ -59,6 +64,57 @@ function parseStep(value: unknown): ChatStep | null {
   return { titulo: plain(titulo), descricao: plain(descricao), caminho }
 }
 
+function parseMoment(value: unknown): ChatMoment | null {
+  const moment = (value ?? {}) as Record<string, unknown>
+  const { titulo, rotulo = '', quote = '', start, youtube_url } = moment
+  if (typeof titulo !== 'string' || typeof rotulo !== 'string' || typeof quote !== 'string') {
+    return null
+  }
+  if (typeof start !== 'number' || !Number.isFinite(start) || start < 0) return null
+  return {
+    titulo: plain(titulo),
+    rotulo: plain(rotulo),
+    quote: plain(quote),
+    start,
+    url: videoUrl(youtube_url),
+    embed: videoEmbed(youtube_url, start)
+  }
+}
+
+type Faq = ChatFaq & { id: unknown }
+
+function parseFaq(value: unknown): Faq | null {
+  const { faq_id, titulo, pergunta = '', passos = [] } = (value ?? {}) as Record<string, unknown>
+  if (typeof titulo !== 'string' || typeof pergunta !== 'string' || !isTextList(passos)) return null
+  return { id: faq_id, titulo: plain(titulo), pergunta: plain(pergunta), passos: passos.map(plain) }
+}
+
+const withoutId = ({ titulo, pergunta, passos }: Faq): ChatFaq => ({ titulo, pergunta, passos })
+
+// These parts are extras: a bad item is left out instead of losing the answer
+function parseItems<T>(value: unknown, parse: (item: unknown) => T | null): T[] {
+  if (!Array.isArray(value)) return []
+  return value.map(parse).filter((item): item is T => item !== null)
+}
+
+function parseExtras(
+  value: Record<string, unknown>
+): Pick<ApiReply, 'momentos' | 'faq' | 'faqsRelacionados' | 'perguntas'> {
+  const faq = parseFaq(value.faq)
+  // The API repeats the FAQ it used among the related ones
+  const related = parseItems(value.faqs_relacionados, parseFaq).filter(
+    (item) => !faq || item.id === undefined || item.id !== faq.id
+  )
+  return {
+    momentos: parseItems(value.momentos, parseMoment),
+    faq: faq && withoutId(faq),
+    faqsRelacionados: related.map(withoutId),
+    perguntas: parseItems(value.perguntas_relacionadas, (item) =>
+      typeof item === 'string' && item.trim() ? plain(item.trim()) : null
+    )
+  }
+}
+
 export function parseReply(body: unknown): ApiReply | null {
   const value = body as Record<string, unknown> | null
   const { resposta, fora_do_escopo, avisos = [], passos = [], bom_saber = [] } = value ?? {}
@@ -71,6 +127,7 @@ export function parseReply(body: unknown): ApiReply | null {
     avisos: avisos.map(plain),
     passos: steps as ChatStep[],
     bomSaber: bom_saber.map(plain),
+    ...parseExtras(value!),
     foraDoEscopo: fora_do_escopo
   }
 }
