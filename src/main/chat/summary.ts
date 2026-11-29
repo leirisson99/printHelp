@@ -26,3 +26,28 @@ export function supportSummary(analysis: Analysis, messages: ChatMessage[], now:
     'Anexe o print a esta mensagem.'
   ].join('\n')
 }
+
+function apiMessage({ role, content, attachment, avisos, passos, bomSaber }: ChatMessage): string {
+  const who = role === 'user' ? 'Cliente' : 'Assistente'
+  return [
+    `${who}: ${attachment ? '(nova captura enviada)' : content}`,
+    ...(avisos ?? []).map((aviso) => `Aviso: ${aviso}`),
+    ...(passos ?? []).map(({ titulo, descricao, caminho }, index) =>
+      [`${index + 1}. ${titulo}`, descricao, caminho.join(' > ')].filter(Boolean).join(' - ')
+    ),
+    ...(bomSaber ?? []).map((item) => `Bom saber: ${item}`)
+  ].join('\n')
+}
+
+/** The summary when the own API answers: it gives no reading of the screen. */
+export function apiSummary(messages: ChatMessage[], now: Date): string {
+  return [
+    'Pedido de suporte - PrintHelp',
+    `Data: ${now.toLocaleString('pt-BR')}`,
+    '',
+    'Conversa:',
+    messages.map(apiMessage).join('\n\n'),
+    '',
+    'Anexe o print a esta mensagem.'
+  ].join('\n')
+}

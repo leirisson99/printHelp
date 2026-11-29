@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MAX_MESSAGE_CHARS } from '../../shared/chat'
+import { API_MAX_QUERY_CHARS, MAX_MESSAGE_CHARS } from '../../shared/chat'
 import type { CaptureInfo, PreviewAction } from '../../shared/preview'
 import AnalysisPanel from './AnalysisPanel'
 import AnnotationCanvas from './AnnotationCanvas'
@@ -60,6 +60,7 @@ function textShape(edit: TextEdit | null): Shape | null {
 function Preview(): React.JSX.Element {
   const [capture, setCapture] = useState<{ image: HTMLImageElement; size: Size } | null>(null)
   const [analysisAvailable, setAnalysisAvailable] = useState(true)
+  const [apiAddress, setApiAddress] = useState<string | null>(null)
   // The capture is checked first, then marked
   const [step, setStep] = useState<'review' | 'edit'>('review')
   const [info, setInfo] = useState<CaptureInfo | null>(null)
@@ -104,7 +105,13 @@ function Preview(): React.JSX.Element {
   const analyzed = analysis.state.step === 'done' && !outdated
   const showScale = useCallback((value: number) => setScale(value), [])
 
-  const openChat = (): void => setChat((current) => ({ ...current, open: true, loaded: true }))
+  // With the own API, opening the chat means a question was already answered
+  const openChat = (): void =>
+    setChat((current) => ({
+      open: true,
+      loaded: true,
+      started: current.started || apiAddress !== null
+    }))
 
   // The chat opens by itself once the analysis asked by "Pedir ajuda" arrives
   if (wantsHelp && analyzed) {
@@ -133,6 +140,7 @@ function Preview(): React.JSX.Element {
   useEffect(() => {
     window.api.preview.getData().then((data) => {
       setAnalysisAvailable(data.analysisAvailable)
+      setApiAddress(data.apiAddress)
       setInfo(data.info)
       const image = new Image()
       image.onload = () => setCapture({ image, size: { width: data.width, height: data.height } })
@@ -406,7 +414,9 @@ function Preview(): React.JSX.Element {
               state={analysis.state}
               outdated={outdated}
               onSend={() => {
-                if (capture) void analysis.send(capture.image, capture.size, history.shapes)
+                if (capture) {
+                  void analysis.send(capture.image, capture.size, history.shapes, question)
+                }
               }}
               onBack={() => {
                 setWantsHelp(false)
@@ -418,6 +428,7 @@ function Preview(): React.JSX.Element {
               }}
               onOpenChat={openChat}
               chatOpen={chat.open}
+              apiAddress={apiAddress}
             />
 
             {savedPath && (
@@ -449,7 +460,7 @@ function Preview(): React.JSX.Element {
                   className="question"
                   aria-label="Descreva sua dúvida"
                   placeholder="O que você estava tentando fazer? (opcional)"
-                  maxLength={MAX_MESSAGE_CHARS}
+                  maxLength={apiAddress ? API_MAX_QUERY_CHARS : MAX_MESSAGE_CHARS}
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
                 />
@@ -500,7 +511,9 @@ function Preview(): React.JSX.Element {
       {chat.loaded && capture && (
         <HelpView
           open={chat.open}
-          initialText={question}
+          // The own API already received it with the image
+          initialText={apiAddress ? '' : question}
+          apiAddress={apiAddress}
           image={capture.image}
           size={capture.size}
           shapes={history.shapes}

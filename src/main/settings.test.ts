@@ -52,4 +52,31 @@ describe('createSettings', () => {
     expect(settings.supportEnabled()).toBe(false)
     expect(listener).not.toHaveBeenCalled()
   })
+
+  it('keeps the address of the own API and removes it with an empty URL', () => {
+    const settings = createSettings(dir)
+    settings.setSupportEnabled(true)
+    expect(settings.apiAddress()).toBeNull()
+
+    expect(settings.setApi(' http://127.0.0.1 ', '8000')).toEqual({ status: 'ok' })
+    const reopened = createSettings(dir)
+    expect(reopened.apiAddress()).toBe('http://127.0.0.1:8000')
+    expect(reopened.supportEnabled()).toBe(true)
+
+    expect(reopened.setApi('http://192.168.0.10', '8000').status).toBe('invalid')
+    expect(reopened.apiAddress()).toBe('http://127.0.0.1:8000')
+
+    expect(reopened.setApi('', '8000')).toEqual({ status: 'ok' })
+    expect(createSettings(dir).api()).toEqual({ url: '', port: '' })
+  })
+
+  it('reports an address it cannot save and ignores an invalid saved one', () => {
+    const settings = createSettings(join(dir, 'missing'))
+    expect(settings.setApi('http://127.0.0.1', '8000')).toEqual({ status: 'failed' })
+    expect(settings.apiAddress()).toBeNull()
+
+    writeFileSync(join(dir, 'settings.json'), '{"api":{"url":"http://exemplo.com","port":""}}')
+    expect(createSettings(dir).apiAddress()).toBeNull()
+    expect(console.error).toHaveBeenCalled()
+  })
 })

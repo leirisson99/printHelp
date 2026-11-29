@@ -301,3 +301,55 @@ main > .error {
   margin: -12px 0 0;
   color: var(--danger);
 }
+
+.api {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.api p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.api > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.api label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.api label.port {
+  flex: 0 0 90px;
+}
+
+.api input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.api p.failed {
+  color: var(--danger);
+}

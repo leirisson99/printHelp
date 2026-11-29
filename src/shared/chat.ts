@@ -3,10 +3,25 @@
 // Limits of the chat service
 export const MAX_MESSAGES = 20
 export const MAX_MESSAGE_CHARS = 2000
+// Limit of a question to the own API
+export const API_MAX_QUERY_CHARS = 500
+
+export interface ChatStep {
+  titulo: string
+  descricao: string
+  /** Menu items, in order. */
+  caminho: string[]
+}
 
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  // Only used with the own API
+  /** A capture added to the conversation. */
+  attachment?: boolean
+  avisos?: string[]
+  passos?: ChatStep[]
+  bomSaber?: string[]
 }
 
 export interface ChatSnapshot {

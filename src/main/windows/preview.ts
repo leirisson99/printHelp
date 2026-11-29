@@ -1,18 +1,29 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, net, screen } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  ClipboardItem,
+  dialog,
+  nativeImage,
+  net,
+  screen
+} from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { setTimeout as delay } from 'timers/promises'
 import { CHAT_SUPPORT_CHANGED_CHANNEL } from '../../shared/chat'
-import type { PreviewAction } from '../../shared/preview'
+import type { PreviewAction, PreviewReply } from '../../shared/preview'
 import { requestAnalysis } from '../analysis/client'
 import { loadServiceConfig } from '../analysis/config'
-import { createAttachments } from '../chat/attachment'
+import { requestAsk, type Shrink } from '../chat/apiClient'
+import { createApiHost } from '../chat/apiHost'
+import { analyzeThenSay, createAttachments } from '../chat/attachment'
 import { createAnalysisSession } from '../analysis/session'
 import type { StoredAnalysis } from '../analysis/types'
 import { requestChat } from '../chat/client'
 import { createChatHost } from '../chat/host'
-import { applyAnnotatedImage } from '../annotatedImage'
+import { applyAnnotatedImage, checkAnnotatedImage } from '../annotatedImage'
 import type { CaptureResult } from '../capture/types'
 import {
   registerAttachHandlers,
@@ -42,6 +53,12 @@ async function copyImage(png: Buffer): Promise<void> {
   await clipboard.write([new ClipboardItem({ 'image/png': blob })])
 }
 
+const shrinkImage: Shrink = (png, scale, quality) => {
+  const image = nativeImage.createFromBuffer(png)
+  const width = Math.round(image.getSize().width * scale)
+  return (scale < 1 ? image.resize({ width }) : image).toJPEG(quality)
+}
+
 export interface PreviewResult {
   action: PreviewAction
   /** Only on confirm, when the saved image is the one that was analyzed. */
@@ -58,19 +75,47 @@ export async function showPreview(
   settings: Settings
 ): Promise<PreviewResult> {
   const png = await readFile(capture.path)
-  const config = await loadServiceConfig(app.getPath('userData'), process.env)
+  // Decided once per window, so what the notice says is where things go
+  const apiAddress = settings.apiAddress()
+  // With the own API the company service is never called
+  const config = apiAddress ? null : await loadServiceConfig(app.getPath('userData'), process.env)
   // net.fetch follows the system proxy settings
   const fetch = (url: string, init: RequestInit): Promise<Response> => net.fetch(url, init)
   const analysis = createAnalysisSession(capture, png, config, fetch)
-  // The chat gets the text of the analysis, never the image
-  const chat = createChatHost(
-    () => analysis.latest()?.analysis ?? null,
-    async (context, messages, signal, supportEnabled) =>
-      config
-        ? requestChat(config, context, messages, supportEnabled, signal, fetch)
-        : { status: 'error', message: 'O chat não está configurado.' },
-    settings.supportEnabled
-  )
+  const apiChat = apiAddress
+    ? createApiHost(
+        (query, image, signal) => requestAsk(apiAddress, query, image, shrinkImage, signal, fetch),
+        settings.supportEnabled
+      )
+    : null
+  // The service chat gets the text of the analysis, never the image
+  const chat =
+    apiChat ??
+    createChatHost(
+      () => analysis.latest()?.analysis ?? null,
+      async (context, messages, signal, supportEnabled) =>
+        config
+          ? requestChat(config, context, messages, supportEnabled, signal, fetch)
+          : { status: 'error', message: 'O chat não está configurado.' },
+      settings.supportEnabled
+    )
+
+  // "Pedir ajuda": the own API answers right away; the service reads the screen first
+  const askApiWithImage = async (annotated: unknown, question: unknown): Promise<PreviewReply> => {
+    let image: Buffer
+    try {
+      // An invalid image is an error: the original is never sent in its place
+      image = annotated === undefined ? png : checkAnnotatedImage(capture, annotated)
+    } catch (error) {
+      console.error('[api] Could not prepare the image', error)
+      return { status: 'error', message: 'Não foi possível preparar a imagem. Nada foi enviado.' }
+    }
+    const result = await apiChat!.sendImage(image, question, false)
+    return result.status === 'ok' ? { status: 'ok', analysis: null } : result
+  }
+  const help = apiChat
+    ? { analyze: askApiWithImage, cancel: () => apiChat.cancel() }
+    : { analyze: analysis.analyze, cancel: analysis.cancel }
   const { workAreaSize } = screen.getPrimaryDisplay()
 
   const window = new BrowserWindow({
@@ -113,11 +158,20 @@ export async function showPreview(
       }
     },
     discard: discardCapture,
-    analyze: async (image, signal) =>
-      config
-        ? requestAnalysis(config, image, signal, fetch)
-        : { status: 'error', message: 'A análise não está configurada.' },
-    say: (text) => chat.send(text)
+    deliver: apiChat
+      ? async (image, signal) => {
+          const result = await apiChat.sendImage(image, '', true, signal)
+          return result.status === 'cancelled'
+            ? { status: 'error', message: 'Envio cancelado.' }
+            : result
+        }
+      : analyzeThenSay(
+          async (image, signal) =>
+            config
+              ? requestAnalysis(config, image, signal, fetch)
+              : { status: 'error', message: 'A análise não está configurada.' },
+          (text) => chat.send(text)
+        )
   })
 
   return new Promise<PreviewResult>((resolve, reject) => {
@@ -148,9 +202,10 @@ export async function showPreview(
           sessionType: capture.metadata.sessionType,
           windowTitle: capture.metadata.windowTitle
         },
-        analysisAvailable: analysis.available
+        analysisAvailable: apiAddress !== null || analysis.available,
+        apiAddress
       },
-      analysis,
+      help,
       (annotated) =>
         saveImageAs(capture, png, annotated, app.getPath('pictures'), async (defaultPath) => {
           const { canceled, filePath } = await dialog.showSaveDialog(window, {

@@ -106,7 +106,11 @@ function Help({ state }: { state: HomeState }): React.JSX.Element {
         <li>Capture a tela com um dos botões em “Capturas” ou com o atalho {state.shortcut}.</li>
         <li>Marque o problema e pixele os dados que não devem sair do computador.</li>
         <li>Clique em “Pedir ajuda”, confira o aviso e envie.</li>
-        <li>Converse com o assistente. Ele ainda não consulta os manuais da empresa.</li>
+        <li>
+          {state.apiAddress
+            ? 'Converse com o assistente. Cada pergunta é respondida sozinha.'
+            : 'Converse com o assistente. Ele ainda não consulta os manuais da empresa.'}
+        </li>
       </ol>
       {state.isWayland && (
         <p>
@@ -115,6 +119,72 @@ function Help({ state }: { state: HomeState }): React.JSX.Element {
         </p>
       )}
     </>
+  )
+}
+
+function ApiForm({ state }: { state: HomeState }): React.JSX.Element {
+  const [url, setUrl] = useState(state.api.url)
+  const [port, setPort] = useState(state.api.port)
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const save = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault()
+    setFeedback(null)
+    try {
+      const result = await window.api.home.setApi(url, port)
+      if (result.status === 'invalid') setFeedback({ ok: false, text: result.message })
+      else if (result.status === 'ok') {
+        const saved = await window.api.home.getState()
+        setUrl(saved.api.url)
+        setPort(saved.api.port)
+        setFeedback({ ok: true, text: 'Salvo. Vale a partir da próxima captura.' })
+      } else {
+        // Shows again what is really saved
+        setUrl(state.api.url)
+        setPort(state.api.port)
+        setFeedback({ ok: false, text: 'Não foi possível salvar o endereço.' })
+      }
+    } catch (error) {
+      console.error(error)
+      setFeedback({ ok: false, text: 'Não foi possível salvar o endereço.' })
+    }
+  }
+
+  return (
+    <form className="api" onSubmit={(event) => void save(event)}>
+      <strong>API própria</strong>
+      <p>
+        Preenchida, ela responde o chat e lê o print no lugar do assistente atual. Deixe a URL vazia
+        para voltar. A API não tem autenticação: informe só um endereço em que você confia.
+      </p>
+      <div>
+        <label>
+          URL
+          <input
+            type="text"
+            placeholder="http://127.0.0.1"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        </label>
+        <label className="port">
+          Porta
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="8000"
+            value={port}
+            onChange={(event) => setPort(event.target.value)}
+          />
+        </label>
+        <button type="submit">Salvar</button>
+      </div>
+      {feedback && (
+        <p className={feedback.ok ? 'done' : 'failed'} role={feedback.ok ? 'status' : 'alert'}>
+          {feedback.text}
+        </p>
+      )}
+    </form>
   )
 }
 
@@ -158,11 +228,18 @@ function Settings({ state }: { state: HomeState }): React.JSX.Element {
           Não foi possível salvar a preferência.
         </p>
       )}
+      <ApiForm state={state} />
       <dl className="settings">
         <dt>Atalho de captura</dt>
         <dd>{state.shortcut}</dd>
         <dt>Ajuda por IA</dt>
-        <dd>{state.helpConfigured ? 'Configurada neste computador' : 'Não configurada'}</dd>
+        <dd>
+          {state.apiAddress
+            ? `API própria em ${state.apiAddress}`
+            : state.helpConfigured
+              ? 'Configurada neste computador'
+              : 'Não configurada'}
+        </dd>
         <dt>Pasta das capturas</dt>
         <dd>
           <code>{state.capturesFolder}</code>

@@ -3,7 +3,12 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CaptureResult } from '../capture/types'
-import { attachmentMessage, createAttachments, type AttachmentDeps } from './attachment'
+import {
+  analyzeThenSay,
+  attachmentMessage,
+  createAttachments,
+  type AttachmentDeps
+} from './attachment'
 
 // PNG header with the given size
 const png = (width: number, height: number, extra = ''): Buffer => {
@@ -17,7 +22,11 @@ const analysis = { tela: 'Outra tela', erro: { mensagem: 'Falhou', codigo: 'E2' 
 describe('attachments', () => {
   let dir: string
   let capture: CaptureResult
-  let deps: AttachmentDeps
+  type Analyze = Parameters<typeof analyzeThenSay>[0]
+  type Say = Parameters<typeof analyzeThenSay>[1]
+  let deps: Omit<AttachmentDeps, 'deliver'> & { analyze: Analyze; say: Say }
+  const attach = (): ReturnType<typeof createAttachments> =>
+    createAttachments({ ...deps, deliver: analyzeThenSay(deps.analyze, deps.say) })
 
   beforeEach(async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -38,7 +47,7 @@ describe('attachments', () => {
   })
 
   it('captures, discards the file and sends only the reading to the chat', async () => {
-    const attachments = createAttachments(deps)
+    const attachments = attach()
 
     expect(await attachments.start()).toMatchObject({ status: 'ok', width: 300, height: 200 })
     expect(deps.discard).toHaveBeenCalledWith(capture)
@@ -51,7 +60,7 @@ describe('attachments', () => {
   })
 
   it('analyzes the pixelated image instead of the original', async () => {
-    const attachments = createAttachments(deps)
+    const attachments = attach()
     await attachments.start()
     const annotated = png(300, 200, 'pixelado')
 
@@ -61,7 +70,7 @@ describe('attachments', () => {
   })
 
   it('sends nothing when the annotated image is invalid or after cancelling', async () => {
-    const attachments = createAttachments(deps)
+    const attachments = attach()
     await attachments.start()
     expect((await attachments.send(new Uint8Array([1]))).status).toBe('error')
     attachments.cancel()
@@ -76,7 +85,7 @@ describe('attachments', () => {
       .fn()
       .mockResolvedValueOnce({ status: 'error', message: 'sem conexão' })
       .mockResolvedValue({ status: 'ok', analysis })
-    const attachments = createAttachments(deps)
+    const attachments = attach()
     await attachments.start()
 
     expect(await attachments.send(undefined)).toEqual({ status: 'error', message: 'sem conexão' })
@@ -87,7 +96,7 @@ describe('attachments', () => {
   it('reports a cancelled capture', async () => {
     deps.capture = vi.fn(async () => null)
 
-    expect(await createAttachments(deps).start()).toEqual({ status: 'cancelled' })
+    expect(await attach().start()).toEqual({ status: 'cancelled' })
   })
 
   it('keeps the message within the limit of the service', () => {

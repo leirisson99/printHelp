@@ -15,8 +15,10 @@ export interface PreviewData {
   imageDataUrl: string
   width: number
   height: number
-  /** False when there is no analysis service configured. */
+  /** False when there is neither an own API nor an analysis service. */
   analysisAvailable: boolean
+  /** Where questions and images go when there is an own API; null to use the service. */
+  apiAddress: string | null
 }
 
 export interface Analysis {
@@ -30,13 +32,19 @@ export type AnalyzeReply =
   | { status: 'error'; message: string }
   | { status: 'cancelled' }
 
+/** What the window receives. The own API gives no reading of the screen. */
+export type PreviewReply =
+  | { status: 'ok'; analysis: Analysis | null }
+  | { status: 'error'; message: string }
+  | { status: 'cancelled' }
+
 export type SaveImageResult =
   { status: 'saved'; path: string } | { status: 'cancelled' } | { status: 'error'; message: string }
 
 export interface PreviewApi {
   getData: () => Promise<PreviewData>
   /** Sends the image out of the computer: only call it after the user agrees. */
-  analyze: (annotatedPng?: Uint8Array) => Promise<AnalyzeReply>
+  analyze: (annotatedPng?: Uint8Array, question?: string) => Promise<PreviewReply>
   cancelAnalysis: () => void
   /** Saves a copy where the user chooses; the preview stays open. */
   saveImage: (annotatedPng?: Uint8Array) => Promise<SaveImageResult>

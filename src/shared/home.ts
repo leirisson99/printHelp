@@ -22,7 +22,14 @@ export interface HomeState {
   capturesFolder: string
   /** Support handoff in the chat. */
   supportEnabled: boolean
+  /** Own API, as saved. Empty strings when there is none. */
+  api: { url: string; port: string }
+  /** The address in use, or null when the company service answers. */
+  apiAddress: string | null
 }
+
+export type SetApiResult =
+  { status: 'ok' } | { status: 'invalid'; message: string } | { status: 'failed' }
 
 export interface HomeApi {
   getState: () => Promise<HomeState>
@@ -31,6 +38,8 @@ export interface HomeApi {
   openCapturesFolder: () => void
   /** Returns to the capture window that is open. */
   resumeCapture: () => void
+  /** An empty URL goes back to the company service. */
+  setApi: (url: string, port: string) => Promise<SetApiResult>
   /** False when it could not be saved. */
   setSupportEnabled: (enabled: boolean) => Promise<boolean>
   /** Called when the list of captures or a setting changes. */
@@ -44,3 +53,4 @@ export const HOME_OPEN_FOLDER_CHANNEL = 'home:open-folder'
 export const HOME_CHANGED_CHANNEL = 'home:changed'
 export const HOME_RESUME_CHANNEL = 'home:resume'
 export const HOME_SET_SUPPORT_CHANNEL = 'home:set-support'
+export const HOME_SET_API_CHANNEL = 'home:set-api'

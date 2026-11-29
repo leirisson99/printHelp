@@ -718,3 +718,40 @@ button.with-icon {
   line-height: 1.45;
   text-align: left;
 }
+
+.messages .answer {
+  align-self: flex-start;
+  max-width: 88%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.messages .answer p {
+  max-width: none;
+  padding: 0;
+}
+
+.answer h3 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+.answer ul,
+.answer ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.answer li span {
+  display: block;
+}
+
+.answer .path {
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -4,10 +4,12 @@ import {
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
   HOME_RESUME_CHANNEL,
+  HOME_SET_API_CHANNEL,
   HOME_SET_SUPPORT_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeCaptureMode,
-  type HomeState
+  type HomeState,
+  type SetApiResult
 } from '../shared/home'
 import { ATTACH_CANCEL_CHANNEL, ATTACH_SEND_CHANNEL, ATTACH_START_CHANNEL } from '../shared/attach'
 import {
@@ -21,7 +23,6 @@ import {
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL
 } from '../shared/chat'
-import type { AnalysisSession } from './analysis/session'
 import type { Attachments } from './chat/attachment'
 import type { ChatHost } from './chat/host'
 import {
@@ -32,6 +33,7 @@ import {
   PREVIEW_SAVE_IMAGE_CHANNEL,
   type PreviewAction,
   type PreviewData,
+  type PreviewReply,
   type SaveImageResult
 } from '../shared/preview'
 
@@ -41,13 +43,18 @@ const ACTIONS: readonly unknown[] = ['confirm', 'retake', 'cancel']
 export function registerPreviewHandlers(
   contents: WebContents,
   data: PreviewData,
-  analysis: AnalysisSession,
+  help: {
+    analyze: (annotated: unknown, question: unknown) => Promise<PreviewReply>
+    cancel: () => void
+  },
   saveImage: (annotated: unknown) => Promise<SaveImageResult>,
   onRespond: (action: PreviewAction, copyToClipboard: boolean, annotatedImage: unknown) => void
 ): void {
   contents.ipc.handle(PREVIEW_DATA_CHANNEL, () => data)
-  contents.ipc.handle(PREVIEW_ANALYZE_CHANNEL, (_, image: unknown) => analysis.analyze(image))
-  contents.ipc.on(PREVIEW_CANCEL_ANALYSIS_CHANNEL, () => analysis.cancel())
+  contents.ipc.handle(PREVIEW_ANALYZE_CHANNEL, (_, image: unknown, question: unknown) =>
+    help.analyze(image, question)
+  )
+  contents.ipc.on(PREVIEW_CANCEL_ANALYSIS_CHANNEL, () => help.cancel())
   contents.ipc.handle(PREVIEW_SAVE_IMAGE_CHANNEL, (_, image: unknown) => saveImage(image))
   contents.ipc.on(PREVIEW_RESPOND_CHANNEL, (_, action: unknown, copy: unknown, image: unknown) => {
     if (ACTIONS.includes(action)) onRespond(action as PreviewAction, copy === true, image)
@@ -87,6 +94,7 @@ export function registerHomeHandlers(
     openFolder: () => Promise<void>
     resume: () => void
     setSupportEnabled: (enabled: boolean) => boolean
+    setApi: (url: string, port: string) => SetApiResult
   }
 ): void {
   const report = (error: unknown): void => console.error('[home] Action failed', error)
@@ -99,6 +107,11 @@ export function registerHomeHandlers(
     if (typeof id === 'string') actions.openCapture(id).catch(report)
   })
   contents.ipc.on(HOME_RESUME_CHANNEL, () => actions.resume())
+  contents.ipc.handle(HOME_SET_API_CHANNEL, (_, url: unknown, port: unknown) =>
+    typeof url === 'string' && typeof port === 'string'
+      ? actions.setApi(url, port)
+      : { status: 'failed' }
+  )
   contents.ipc.handle(HOME_SET_SUPPORT_CHANNEL, (_, enabled: unknown) =>
     typeof enabled === 'boolean' ? actions.setSupportEnabled(enabled) : false
   )

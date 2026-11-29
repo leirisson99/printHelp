@@ -49,7 +49,11 @@ async function state(options: HomeOptions): Promise<HomeState> {
     modes: captureButtons(options.isWayland),
     recent: await recentCaptures(),
     captureInProgress: options.capture.isOpen(),
-    helpConfigured: (await loadServiceConfig(app.getPath('userData'), process.env)) !== null,
+    helpConfigured:
+      options.settings.apiAddress() !== null ||
+      (await loadServiceConfig(app.getPath('userData'), process.env)) !== null,
+    api: options.settings.api(),
+    apiAddress: options.settings.apiAddress(),
     capturesFolder: capturesDir(),
     supportEnabled: options.settings.supportEnabled()
   }
@@ -93,6 +97,11 @@ export function showHome(options: HomeOptions): void {
     state: () => state(options),
     capture: options.onCapture,
     resume: () => options.capture.focus(),
+    setApi: (url, port) => {
+      const result = options.settings.setApi(url, port)
+      if (result.status === 'ok') notifyHomeChanged()
+      return result
+    },
     setSupportEnabled: (enabled) => {
       const saved = options.settings.setSupportEnabled(enabled)
       if (saved) notifyHomeChanged()

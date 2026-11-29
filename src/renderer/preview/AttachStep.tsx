@@ -19,6 +19,7 @@ interface Props {
   /** True while the image is being sent. */
   sending: boolean
   error: string | null
+  apiAddress: string | null
   onSend: (png: Uint8Array | undefined, shapes: Shape[]) => void
   onCancel: () => void
 }
@@ -120,7 +121,9 @@ function AttachStep(props: Props): React.JSX.Element {
 
       <footer>
         <span className="hint">
-          Ao enviar, a imagem sai do seu computador para ser analisada pela IA.
+          {props.apiAddress
+            ? `Ao enviar, a imagem vai para ${props.apiAddress}.`
+            : 'Ao enviar, a imagem sai do seu computador para ser analisada pela IA.'}
         </span>
         <div className="buttons">
           <button className="ghost" onClick={onCancel}>

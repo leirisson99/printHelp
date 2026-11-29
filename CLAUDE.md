@@ -29,6 +29,7 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 ## Etapa 3: Leitura por LLM
 
 - A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita **só pelo serviço em `server/`**. O app nunca contém chave de API.
+- **Exceção, API própria:** com URL e porta preenchidos nas Configurações, o app chama direto `POST /ask` dessa API (sem autenticação; HTTPS, ou HTTP só neste computador) para o print e o chat, e não chama o serviço. Se ela falhar, não há reserva. As garantias de provedor sem retenção abaixo não se aplicam a esse caminho, e o aviso de envio diz isso. A API não recebe histórico.
 - O pedido exige provedores sem retenção nem coleta de dados (`zdr`, `data_collection: deny`).
 - A imagem só sai do computador quando o cliente clica em "Analisar" e confirma o aviso. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.
 - É enviada a imagem final (com pixelado), nunca o original.

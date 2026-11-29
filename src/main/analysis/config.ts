@@ -9,7 +9,7 @@ export interface ServiceConfig {
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 /** HTTPS only; plain HTTP is accepted just for a service on this computer. */
-function isAllowedUrl(value: string): boolean {
+export function isAllowedUrl(value: string): boolean {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname))

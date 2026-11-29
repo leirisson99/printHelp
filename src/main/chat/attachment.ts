@@ -13,8 +13,8 @@ export interface AttachmentDeps {
   /** Takes a capture into a temporary file; null when the user gives up. */
   capture: () => Promise<CaptureResult | null>
   discard: (capture: CaptureResult) => Promise<void>
-  analyze: (png: Buffer, signal: AbortSignal) => Promise<AnalyzeReply>
-  say: (text: string) => Promise<ChatSendResult>
+  /** Takes the new image to the conversation. */
+  deliver: (png: Buffer, signal: AbortSignal) => Promise<ChatSendResult>
 }
 
 export interface Attachments {
@@ -35,6 +35,22 @@ export function attachmentMessage(analysis: Analysis): string {
     `Contexto: ${analysis.contexto}`
   ].join('\n')
   return text.length <= MAX_MESSAGE_CHARS ? text : `${text.slice(0, MAX_MESSAGE_CHARS - 1)}…`
+}
+
+/** Delivery through the company service: it reads the image and the chat gets the text. */
+export function analyzeThenSay(
+  analyze: (png: Buffer, signal: AbortSignal) => Promise<AnalyzeReply>,
+  say: (text: string) => Promise<ChatSendResult>
+): AttachmentDeps['deliver'] {
+  return async (png, signal) => {
+    const reply = await analyze(png, signal)
+    if (reply.status !== 'ok') {
+      const message = reply.status === 'error' ? reply.message : 'Envio cancelado.'
+      return { status: 'error', message }
+    }
+    if (signal.aborted) return { status: 'error', message: 'Envio cancelado.' }
+    return say(attachmentMessage(reply.analysis))
+  }
 }
 
 /**
@@ -87,13 +103,7 @@ export function createAttachments(deps: AttachmentDeps): Attachments {
         // An invalid image is an error: the original is never sent in its place
         const png =
           annotated === undefined ? pending.png : checkAnnotatedImage(pending.capture, annotated)
-        const reply = await deps.analyze(png, controller.signal)
-        if (reply.status !== 'ok') {
-          return failure(reply.status === 'error' ? reply.message : 'Envio cancelado.')
-        }
-        if (controller.signal.aborted) return failure('Envio cancelado.')
-
-        const answer = await deps.say(attachmentMessage(reply.analysis))
+        const answer = await deps.deliver(png, controller.signal)
         if (answer.status === 'ok') pending = null
         return answer
       } catch (error) {

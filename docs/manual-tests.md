@@ -305,3 +305,18 @@ Atualize o serviço antes de testar. Os roteiros anteriores que usam "Falar com 
 | 5 | Desligado: chegar a 20 mensagens | O aviso fala em ligar a opção, não em procurar o suporte | |
 | 6 | Com a conversa aberta, "Início", ligar e voltar | As mensagens continuam, o suporte aparece e a próxima resposta já indica o suporte | |
 | 7 | Desligar de novo com o resumo aberto | O bloco de suporte e o resumo somem; a conversa continua | |
+
+## 024 - API própria
+
+Requer a API rodando em `http://127.0.0.1:8000`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Em "Configurações", salvar `http://127.0.0.1` e porta `8000`; reiniciar | Os valores continuam | |
+| 2 | Tentar `http://192.168.0.10` e porta `99999` | Mensagem de erro; o salvo não muda | |
+| 3 | Pixelar, escrever a dúvida e "Pedir ajuda" | O aviso mostra o endereço; depois de "Enviar", o chat abre com a resposta, sem "O que a IA identificou" | |
+| 4 | Fazer uma pergunta completa e anexar outra captura | Respostas com avisos, passos e "bom saber" quando houver | |
+| 5 | Perguntar algo fora da base, com o suporte desligado e ligado | Desligado: aviso para ligar a opção. Ligado: a frase da API e o suporte destacado | |
+| 6 | Parar a API e enviar | Mensagem em português, o texto continua no campo e o Claude não responde | |
+| 7 | Com a janela da captura aberta, mudar o endereço | A conversa aberta continua no endereço anterior | |
+| 8 | Apagar a URL, salvar e capturar de novo | Volta o fluxo com o serviço | |

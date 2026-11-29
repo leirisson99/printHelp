@@ -5,6 +5,7 @@ import {
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
   HOME_RESUME_CHANNEL,
+  HOME_SET_API_CHANNEL,
   HOME_SET_SUPPORT_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeApi
@@ -41,7 +42,8 @@ import {
 // Only what the renderer needs is exposed here
 const preview: PreviewApi = {
   getData: () => ipcRenderer.invoke(PREVIEW_DATA_CHANNEL),
-  analyze: (annotatedPng) => ipcRenderer.invoke(PREVIEW_ANALYZE_CHANNEL, annotatedPng),
+  analyze: (annotatedPng, question) =>
+    ipcRenderer.invoke(PREVIEW_ANALYZE_CHANNEL, annotatedPng, question),
   cancelAnalysis: () => ipcRenderer.send(PREVIEW_CANCEL_ANALYSIS_CHANNEL),
   saveImage: (annotatedPng) => ipcRenderer.invoke(PREVIEW_SAVE_IMAGE_CHANNEL, annotatedPng),
   respond: (action, copyToClipboard, annotatedPng) =>
@@ -66,6 +68,7 @@ const home: HomeApi = {
   openCapture: (id) => ipcRenderer.send(HOME_OPEN_CAPTURE_CHANNEL, id),
   openCapturesFolder: () => ipcRenderer.send(HOME_OPEN_FOLDER_CHANNEL),
   resumeCapture: () => ipcRenderer.send(HOME_RESUME_CHANNEL),
+  setApi: (url, port) => ipcRenderer.invoke(HOME_SET_API_CHANNEL, url, port),
   setSupportEnabled: (enabled) => ipcRenderer.invoke(HOME_SET_SUPPORT_CHANNEL, enabled),
   onChanged: (listener) => {
     const handler = (): void => listener()

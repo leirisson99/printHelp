@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ATTACHMENT_HEADER } from '../../shared/attach'
-import { MAX_MESSAGE_CHARS, type ChatSnapshot } from '../../shared/chat'
+import {
+  API_MAX_QUERY_CHARS,
+  MAX_MESSAGE_CHARS,
+  type ChatMessage,
+  type ChatSnapshot
+} from '../../shared/chat'
 import type { Shape, Size } from './annotations'
 import AttachStep from './AttachStep'
 import { drawAnnotations } from './drawShapes'
@@ -14,6 +19,8 @@ interface Props {
   image: HTMLImageElement
   size: Size
   shapes: Shape[]
+  /** The own API in use, or null for the company service. */
+  apiAddress: string | null
   /** Tells the preview that closing the window would now lose a conversation. */
   onStarted: () => void
 }
@@ -50,10 +57,59 @@ function loadImage(source: string): Promise<HTMLImageElement> {
   })
 }
 
+/** The text of a message and, with the own API, its notices and steps. */
+function Message({ message }: { message: ChatMessage }): React.JSX.Element {
+  const { role, content, avisos = [], passos = [], bomSaber = [] } = message
+  if (avisos.length + passos.length + bomSaber.length === 0) {
+    return <p className={role}>{content}</p>
+  }
+  return (
+    <div className="answer">
+      <p>{content}</p>
+      {avisos.length > 0 && (
+        <>
+          <h3>Antes de começar</h3>
+          <ul>
+            {avisos.map((aviso, index) => (
+              <li key={index}>{aviso}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {passos.length > 0 && (
+        <>
+          <h3>Passos</h3>
+          <ol>
+            {passos.map(({ titulo, descricao, caminho }, index) => (
+              <li key={index}>
+                <strong>{titulo}</strong>
+                {descricao && <span>{descricao}</span>}
+                {caminho.length > 0 && <span className="path">{caminho.join(' › ')}</span>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {bomSaber.length > 0 && (
+        <>
+          <h3>Bom saber</h3>
+          <ul>
+            {bomSaber.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
 function HelpView(props: Props): React.JSX.Element {
-  const { open, shapes, onStarted } = props
+  const { open, shapes, onStarted, apiAddress } = props
+  const api = apiAddress !== null
   const [chat, setChat] = useState<ChatSnapshot | null>(null)
-  const [agreed, setAgreed] = useState(false)
+  // With the own API the notice was shown before the first send
+  const [agreed, setAgreed] = useState(api)
   const [text, setText] = useState(props.initialText)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -176,6 +232,7 @@ function HelpView(props: Props): React.JSX.Element {
         size={attaching.size}
         sending={sendingImage}
         error={attachError}
+        apiAddress={apiAddress}
         onSend={sendCapture}
         onCancel={cancelAttach}
       />
@@ -189,46 +246,54 @@ function HelpView(props: Props): React.JSX.Element {
         <div className="sent-image">
           <Thumbnail image={props.image} size={props.size} shapes={shapes} />
         </div>
-        <h2>O que a IA identificou</h2>
-        <dl>
-          <div>
-            <dt>Tela</dt>
-            <dd>{chat?.tela}</dd>
-          </div>
-          <div>
-            <dt>Erro</dt>
-            <dd>
-              {identifiedError
-                ? [identifiedError.codigo, identifiedError.mensagem].filter(Boolean).join(': ')
-                : 'Nenhum erro identificado'}
-            </dd>
-          </div>
-          <div>
-            <dt>Contexto</dt>
-            <dd>{chat?.contexto}</dd>
-          </div>
-          <div>
-            <dt>Dados ocultos</dt>
-            <dd>
-              {hidden === 0
-                ? 'Nenhum'
-                : hidden === 1
-                  ? '1 área pixelada'
-                  : `${hidden} áreas pixeladas`}
-            </dd>
-          </div>
-        </dl>
+        {!api && (
+          <>
+            <h2>O que a IA identificou</h2>
+            <dl>
+              <div>
+                <dt>Tela</dt>
+                <dd>{chat?.tela}</dd>
+              </div>
+              <div>
+                <dt>Erro</dt>
+                <dd>
+                  {identifiedError
+                    ? [identifiedError.codigo, identifiedError.mensagem].filter(Boolean).join(': ')
+                    : 'Nenhum erro identificado'}
+                </dd>
+              </div>
+              <div>
+                <dt>Contexto</dt>
+                <dd>{chat?.contexto}</dd>
+              </div>
+              <div>
+                <dt>Dados ocultos</dt>
+                <dd>
+                  {hidden === 0
+                    ? 'Nenhum'
+                    : hidden === 1
+                      ? '1 área pixelada'
+                      : `${hidden} áreas pixeladas`}
+                </dd>
+              </div>
+            </dl>
+          </>
+        )}
       </aside>
 
       <section className="chat" aria-label="Conversa">
         <div className="messages" aria-live="polite">
           <p className="warning">
-            Respostas geradas por IA podem estar erradas e ainda não consultam os manuais da
-            empresa.
+            {api
+              ? 'Respostas geradas por IA podem estar erradas. Cada pergunta é respondida sozinha, sem lembrar as anteriores: escreva a pergunta completa.'
+              : 'Respostas geradas por IA podem estar erradas e ainda não consultam os manuais da empresa.'}
           </p>
           {chat?.messages.map((message, index) => {
             const attached = thumbnails[index]
-            if (message.role === 'user' && message.content.startsWith(ATTACHMENT_HEADER)) {
+            const isAttachment =
+              message.attachment ||
+              (message.role === 'user' && message.content.startsWith(ATTACHMENT_HEADER))
+            if (isAttachment) {
               return (
                 <figure key={index} className="attachment">
                   {attached && <Thumbnail {...attached} />}
@@ -236,11 +301,7 @@ function HelpView(props: Props): React.JSX.Element {
                 </figure>
               )
             }
-            return (
-              <p key={index} className={message.role}>
-                {message.content}
-              </p>
-            )
+            return <Message key={index} message={message} />
           })}
           {pending !== null && (
             <>
@@ -337,10 +398,10 @@ function HelpView(props: Props): React.JSX.Element {
                 <textarea
                   className="message-input"
                   aria-label="Sua mensagem"
-                  placeholder="Pergunte mais alguma coisa…"
+                  placeholder={api ? 'Faça uma pergunta completa…' : 'Pergunte mais alguma coisa…'}
                   autoFocus
                   rows={1}
-                  maxLength={MAX_MESSAGE_CHARS}
+                  maxLength={api ? API_MAX_QUERY_CHARS : MAX_MESSAGE_CHARS}
                   readOnly={pending !== null}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
