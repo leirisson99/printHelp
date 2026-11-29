@@ -5,6 +5,7 @@ import {
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
   HOME_RESUME_CHANNEL,
+  HOME_SET_SUPPORT_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeApi
 } from '../shared/home'
@@ -25,6 +26,7 @@ import {
   CHAT_SEND_CHANNEL,
   CHAT_SNAPSHOT_CHANNEL,
   CHAT_SUMMARY_CHANNEL,
+  CHAT_SUPPORT_CHANGED_CHANNEL,
   type ChatApi
 } from '../shared/chat'
 import {
@@ -49,6 +51,11 @@ const preview: PreviewApi = {
 const chat: ChatApi = {
   getSnapshot: () => ipcRenderer.invoke(CHAT_SNAPSHOT_CHANNEL),
   send: (text) => ipcRenderer.invoke(CHAT_SEND_CHANNEL, text),
+  onSupportChanged: (listener) => {
+    const handler = (_: unknown, enabled: boolean): void => listener(enabled)
+    ipcRenderer.on(CHAT_SUPPORT_CHANGED_CHANNEL, handler)
+    return () => ipcRenderer.removeListener(CHAT_SUPPORT_CHANGED_CHANNEL, handler)
+  },
   getSummary: () => ipcRenderer.invoke(CHAT_SUMMARY_CHANNEL),
   copySummary: () => ipcRenderer.invoke(CHAT_COPY_SUMMARY_CHANNEL)
 }
@@ -59,6 +66,7 @@ const home: HomeApi = {
   openCapture: (id) => ipcRenderer.send(HOME_OPEN_CAPTURE_CHANNEL, id),
   openCapturesFolder: () => ipcRenderer.send(HOME_OPEN_FOLDER_CHANNEL),
   resumeCapture: () => ipcRenderer.send(HOME_RESUME_CHANNEL),
+  setSupportEnabled: (enabled) => ipcRenderer.invoke(HOME_SET_SUPPORT_CHANNEL, enabled),
   onChanged: (listener) => {
     const handler = (): void => listener()
     ipcRenderer.on(HOME_CHANGED_CHANNEL, handler)

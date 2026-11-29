@@ -23,6 +23,7 @@ export async function requestChat(
   config: ServiceConfig,
   analysis: Analysis,
   messages: ChatMessage[],
+  supportEnabled: boolean,
   signal: AbortSignal,
   fetch: Fetch,
   timeoutMs = TIMEOUT_MS
@@ -35,7 +36,7 @@ export async function requestChat(
         authorization: `Bearer ${config.token}`,
         'content-type': 'application/json'
       },
-      body: JSON.stringify({ analysis, messages }),
+      body: JSON.stringify({ analysis, messages, suporte: supportEnabled }),
       // A redirect could take the conversation and the credential somewhere else
       redirect: 'error',
       signal: AbortSignal.any([signal, timeout])

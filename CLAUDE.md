@@ -21,7 +21,8 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 
 ## Etapa 5: Chat
 
-- Ainda não há base de conhecimento: o assistente **não pode inventar** menus, botões ou passos do sistema do cliente. Quando não souber, diz isso e indica o suporte.
+- Ainda não há base de conhecimento: o assistente **não pode inventar** menus, botões ou passos do sistema do cliente. Quando não souber, diz isso.
+- A opção "Encaminhar para o suporte" (Configurações, desligada por padrão, salva em `settings.json`) define o que ele faz depois: ligada, indica o suporte e a janela oferece o resumo; desligada, não oferece o suporte e avisa que, para falar com um atendente, é preciso ligar a opção.
 - O chat recebe a análise do print, nunca a imagem. A conversa não é gravada, nem no serviço nem no app.
 - Mesmas regras de privacidade da Etapa 3 (só pelo serviço, provedores sem retenção).
 

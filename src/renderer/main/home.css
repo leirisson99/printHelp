@@ -241,3 +241,63 @@ code {
   border-radius: 12px;
   background: var(--accent-soft);
 }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toggle > span > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.toggle input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--muted);
+  cursor: pointer;
+}
+
+.toggle input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.15s;
+}
+
+.toggle input:checked {
+  background: var(--accent);
+}
+
+.toggle input:checked::before {
+  transform: translateX(18px);
+}
+
+main > .error {
+  margin: -12px 0 0;
+  color: var(--danger);
+}

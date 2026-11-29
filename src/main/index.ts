@@ -11,6 +11,7 @@ import {
   registerCaptureShortcut,
   runCaptureArg
 } from './shortcuts'
+import { createSettings } from './settings'
 import type { CaptureMode } from './capture/types'
 import {
   clearTemporaryCaptures,
@@ -57,6 +58,7 @@ function onReady(): void {
   clearTemporaryCaptures()
   app.on('will-quit', clearTemporaryCaptures)
 
+  const settings = createSettings(app.getPath('userData'))
   const provider = createCaptureProvider(process.platform, process.env, temporaryDir())
   // The main window stays hidden while a capture is being taken and reviewed
   let restoreHome: (() => void) | null = null
@@ -92,7 +94,8 @@ function onReady(): void {
             restore?.()
           }
         },
-        { open: () => openHome(), changed: notifyHomeChanged }
+        { open: () => openHome(), changed: notifyHomeChanged },
+        settings
       ),
     focusPreview,
     save: async (result) => {
@@ -118,6 +121,7 @@ function onReady(): void {
     isWayland,
     shortcut,
     onCapture: capture,
+    settings,
     capture: { isOpen: hasPreview, focus: focusPreview }
   }
   openHome = () => showHome(home)

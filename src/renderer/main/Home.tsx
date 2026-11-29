@@ -119,12 +119,45 @@ function Help({ state }: { state: HomeState }): React.JSX.Element {
 }
 
 function Settings({ state }: { state: HomeState }): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+
+  const setSupport = async (enabled: boolean): Promise<void> => {
+    setFailed(false)
+    try {
+      // The new value arrives with the state, only after it is saved
+      setFailed(!(await window.api.home.setSupportEnabled(enabled)))
+    } catch (error) {
+      console.error(error)
+      setFailed(true)
+    }
+  }
+
   return (
     <>
       <header>
         <h1>Configurações</h1>
-        <p>Por enquanto, apenas para consulta.</p>
+        <p>Preferências deste computador.</p>
       </header>
+      <label className="toggle">
+        <span>
+          <strong>Encaminhar para o suporte</strong>
+          <span>
+            No chat, oferece um resumo da conversa para você enviar ao suporte. Desligado, o
+            assistente apenas tira dúvidas.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={state.supportEnabled}
+          onChange={(event) => void setSupport(event.target.checked)}
+        />
+      </label>
+      {failed && (
+        <p className="error" role="alert">
+          Não foi possível salvar a preferência.
+        </p>
+      )}
       <dl className="settings">
         <dt>Atalho de captura</dt>
         <dd>{state.shortcut}</dd>

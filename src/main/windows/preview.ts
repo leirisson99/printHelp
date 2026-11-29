@@ -3,6 +3,7 @@ import { is } from '@electron-toolkit/utils'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { setTimeout as delay } from 'timers/promises'
+import { CHAT_SUPPORT_CHANGED_CHANNEL } from '../../shared/chat'
 import type { PreviewAction } from '../../shared/preview'
 import { requestAnalysis } from '../analysis/client'
 import { loadServiceConfig } from '../analysis/config'
@@ -19,6 +20,7 @@ import {
   registerPreviewHandlers,
   registerWindowControls
 } from '../ipc'
+import type { Settings } from '../settings'
 import { saveImageAs } from '../saveImageAs'
 import { discardCapture } from '../storage'
 import { secureWebPreferences } from './webPreferences'
@@ -52,7 +54,8 @@ export async function showPreview(
   /** Takes one more capture, to be added to the conversation. */
   captureAnother: () => Promise<CaptureResult | null>,
   /** The main window, for the "Início" button. */
-  home: { open: () => void; changed: () => void }
+  home: { open: () => void; changed: () => void },
+  settings: Settings
 ): Promise<PreviewResult> {
   const png = await readFile(capture.path)
   const config = await loadServiceConfig(app.getPath('userData'), process.env)
@@ -62,10 +65,11 @@ export async function showPreview(
   // The chat gets the text of the analysis, never the image
   const chat = createChatHost(
     () => analysis.latest()?.analysis ?? null,
-    async (context, messages, signal) =>
+    async (context, messages, signal, supportEnabled) =>
       config
-        ? requestChat(config, context, messages, signal, fetch)
-        : { status: 'error', message: 'O chat não está configurado.' }
+        ? requestChat(config, context, messages, supportEnabled, signal, fetch)
+        : { status: 'error', message: 'O chat não está configurado.' },
+    settings.supportEnabled
   )
   const { workAreaSize } = screen.getPrimaryDisplay()
 
@@ -93,6 +97,9 @@ export async function showPreview(
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.once('ready-to-show', () => window.show())
   home.changed()
+  const stopListening = settings.onChange((enabled) => {
+    window.webContents.send(CHAT_SUPPORT_CHANGED_CHANNEL, enabled)
+  })
 
   const attachments = createAttachments({
     capture: async () => {
@@ -119,6 +126,7 @@ export async function showPreview(
 
     window.once('closed', () => {
       current = null
+      stopListening()
       home.changed()
       analysis.cancel()
       chat.cancel()

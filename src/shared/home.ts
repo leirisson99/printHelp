@@ -20,6 +20,8 @@ export interface HomeState {
   /** True while a capture window is open. */
   captureInProgress: boolean
   capturesFolder: string
+  /** Support handoff in the chat. */
+  supportEnabled: boolean
 }
 
 export interface HomeApi {
@@ -29,7 +31,9 @@ export interface HomeApi {
   openCapturesFolder: () => void
   /** Returns to the capture window that is open. */
   resumeCapture: () => void
-  /** Called when the list of captures changes. */
+  /** False when it could not be saved. */
+  setSupportEnabled: (enabled: boolean) => Promise<boolean>
+  /** Called when the list of captures or a setting changes. */
   onChanged: (listener: () => void) => () => void
 }
 
@@ -39,3 +43,4 @@ export const HOME_OPEN_CAPTURE_CHANNEL = 'home:open-capture'
 export const HOME_OPEN_FOLDER_CHANNEL = 'home:open-folder'
 export const HOME_CHANGED_CHANNEL = 'home:changed'
 export const HOME_RESUME_CHANNEL = 'home:resume'
+export const HOME_SET_SUPPORT_CHANNEL = 'home:set-support'

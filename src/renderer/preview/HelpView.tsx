@@ -75,6 +75,16 @@ function HelpView(props: Props): React.JSX.Element {
     if (open) window.api.chat.getSnapshot().then(setChat)
   }, [open])
 
+  useEffect(
+    () =>
+      window.api.chat.onSupportChanged((supportEnabled) => {
+        setChat((current) => current && { ...current, supportEnabled })
+        setSolved(null)
+        setSummary(null)
+      }),
+    []
+  )
+
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
   }, [chat, pending, error, solved, summary])
@@ -155,6 +165,7 @@ function HelpView(props: Props): React.JSX.Element {
 
   const hidden = shapes.filter((shape) => shape.tool === 'pixelate').length
   const answered = chat?.messages.at(-1)?.role === 'assistant' && pending === null
+  const support = chat?.supportEnabled === true
   const suggested = solved === false || (chat?.needsSupport === true && solved !== true)
   const identifiedError = chat?.erro
 
@@ -243,7 +254,7 @@ function HelpView(props: Props): React.JSX.Element {
             </p>
           )}
 
-          {answered && (
+          {support && answered && (
             <div className="feedback">
               {solved === true ? (
                 <span>Que bom. Se precisar, é só perguntar.</span>
@@ -261,7 +272,7 @@ function HelpView(props: Props): React.JSX.Element {
             </div>
           )}
 
-          {chat && (
+          {support && (
             <div className={suggested ? 'support suggested' : 'support'}>
               <Icon name="headset" />
               <div>
@@ -272,7 +283,7 @@ function HelpView(props: Props): React.JSX.Element {
             </div>
           )}
 
-          {summary !== null && (
+          {support && summary !== null && (
             <div className="summary">
               <textarea aria-label="Resumo para o suporte" readOnly rows={10} value={summary} />
               <div>
@@ -315,7 +326,12 @@ function HelpView(props: Props): React.JSX.Element {
               <Icon name="capture" />
             </button>
             {chat?.full ? (
-              <p>A conversa chegou ao limite de mensagens. Procure o suporte.</p>
+              <p>
+                A conversa chegou ao limite de mensagens.{' '}
+                {support
+                  ? 'Procure o suporte.'
+                  : 'Para falar com um atendente, ligue “Encaminhar para o suporte” nas Configurações.'}
+              </p>
             ) : (
               <>
                 <textarea

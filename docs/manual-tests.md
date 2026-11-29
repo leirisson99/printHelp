@@ -291,3 +291,17 @@ Substitui a barra lateral de chat dos roteiros 016: o chat agora ocupa a janela,
 | 4 | Na ajuda, "Voltar ao editor" | O editor volta e a conversa é mantida | |
 | 5 | Com marcações, "Cancelar", "Refazer" ou Esc na conferência | Pergunta antes de descartar | |
 | 6 | Fechar a captura | O aviso some da tela inicial | |
+
+## 023 - Encaminhamento ao suporte
+
+Atualize o serviço antes de testar. Os roteiros anteriores que usam "Falar com o suporte" ou "Isso resolveu?" exigem a opção ligada.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Apagar `~/.config/printhelp/settings.json`, abrir o app e ir em "Configurações" | "Encaminhar para o suporte" desligado | |
+| 2 | Ligar, sair do app e abrir de novo | Continua ligado | |
+| 3 | Desligado: pedir ajuda e conversar, anexar uma captura | O chat responde; não há "Falar com o suporte", resumo nem "Isso resolveu?" | |
+| 4 | Desligado: perguntar algo próprio do sistema, pedir uma pessoa e descrever um risco de perda de dados | Diz que não sabe ou avisa do risco, e manda ligar a opção nas Configurações, sem inventar passos | |
+| 5 | Desligado: chegar a 20 mensagens | O aviso fala em ligar a opção, não em procurar o suporte | |
+| 6 | Com a conversa aberta, "Início", ligar e voltar | As mensagens continuam, o suporte aparece e a próxima resposta já indica o suporte | |
+| 7 | Desligar de novo com o resumo aberto | O bloco de suporte e o resumo somem; a conversa continua | |

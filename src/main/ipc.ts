@@ -4,6 +4,7 @@ import {
   HOME_OPEN_CAPTURE_CHANNEL,
   HOME_OPEN_FOLDER_CHANNEL,
   HOME_RESUME_CHANNEL,
+  HOME_SET_SUPPORT_CHANNEL,
   HOME_STATE_CHANNEL,
   type HomeCaptureMode,
   type HomeState
@@ -85,6 +86,7 @@ export function registerHomeHandlers(
     openCapture: (id: string) => Promise<void>
     openFolder: () => Promise<void>
     resume: () => void
+    setSupportEnabled: (enabled: boolean) => boolean
   }
 ): void {
   const report = (error: unknown): void => console.error('[home] Action failed', error)
@@ -97,6 +99,9 @@ export function registerHomeHandlers(
     if (typeof id === 'string') actions.openCapture(id).catch(report)
   })
   contents.ipc.on(HOME_RESUME_CHANNEL, () => actions.resume())
+  contents.ipc.handle(HOME_SET_SUPPORT_CHANNEL, (_, enabled: unknown) =>
+    typeof enabled === 'boolean' ? actions.setSupportEnabled(enabled) : false
+  )
   contents.ipc.on(HOME_OPEN_FOLDER_CHANNEL, () => {
     actions.openFolder().catch(report)
   })

@@ -8,6 +8,7 @@ import { supportSummary } from './summary'
 const config = { url: 'https://exemplo.com/api', token: 'segredo' }
 const analysis = { tela: 't', erro: null, contexto: 'c' }
 const messages = [{ role: 'user' as const, content: 'oi' }]
+const off = (): boolean => false
 
 const answer = (body: unknown, status = 200): Fetch =>
   vi.fn(async () => new Response(JSON.stringify(body), { status }))
@@ -18,7 +19,7 @@ beforeEach(() => {
 
 describe('requestChat', () => {
   const request = (fetch: Fetch): Promise<ChatAnswer> =>
-    requestChat(config, analysis, messages, new AbortController().signal, fetch)
+    requestChat(config, analysis, messages, false, new AbortController().signal, fetch)
 
   it('posts the analysis and the history, never an image', async () => {
     const fetch = answer({ reply: { resposta: 'olá', precisaSuporte: true } })
@@ -27,7 +28,7 @@ describe('requestChat', () => {
     const [url, init] = vi.mocked(fetch).mock.calls[0]
     expect(url).toBe('https://exemplo.com/api/v1/chat')
     expect(init.redirect).toBe('error')
-    expect(JSON.parse(init.body as string)).toEqual({ analysis, messages })
+    expect(JSON.parse(init.body as string)).toEqual({ analysis, messages, suporte: false })
   })
 
   it.each([401, 413, 422, 429, 500, 503, 504])('explains status %i', async (status) => {
@@ -45,7 +46,7 @@ describe('createConversation', () => {
 
   it('keeps the history and sends it with the next message', async () => {
     const ask = vi.fn(ok)
-    const conversation = createConversation(analysis, ask)
+    const conversation = createConversation(analysis, ask, off)
 
     await conversation.send(' primeira ')
     await conversation.send('segunda')
@@ -59,10 +60,11 @@ describe('createConversation', () => {
   })
 
   it('does not keep a failed message', async () => {
-    const conversation = createConversation(analysis, async () => ({
-      status: 'error',
-      message: 'sem conexão'
-    }))
+    const conversation = createConversation(
+      analysis,
+      async () => ({ status: 'error', message: 'sem conexão' }),
+      off
+    )
 
     expect(await conversation.send('oi')).toEqual({ status: 'error', message: 'sem conexão' })
     expect(conversation.snapshot().messages).toEqual([])
@@ -72,13 +74,13 @@ describe('createConversation', () => {
   it.each(['', '   ', 'a'.repeat(2001), 42])('refuses to send %o', async (text) => {
     const ask = vi.fn(ok)
 
-    expect((await createConversation(analysis, ask).send(text)).status).toBe('error')
+    expect((await createConversation(analysis, ask, off).send(text)).status).toBe('error')
     expect(ask).not.toHaveBeenCalled()
   })
 
   it('stops at the message limit of the service', async () => {
     const ask = vi.fn(ok)
-    const conversation = createConversation(analysis, ask)
+    const conversation = createConversation(analysis, ask, off)
     for (let i = 0; i < 10; i++) await conversation.send('pergunta')
 
     expect(conversation.snapshot().full).toBe(true)
@@ -88,10 +90,14 @@ describe('createConversation', () => {
 
   it('answers one message at a time and cancels it', async () => {
     let signal: AbortSignal | undefined
-    const conversation = createConversation(analysis, (_, __, given) => {
-      signal = given
-      return new Promise(() => {})
-    })
+    const conversation = createConversation(
+      analysis,
+      (_, __, given) => {
+        signal = given
+        return new Promise(() => {})
+      },
+      off
+    )
     void conversation.send('oi')
 
     expect((await conversation.send('de novo')).status).toBe('error')
@@ -105,7 +111,7 @@ describe('createChatHost', () => {
   const ok: AskService = async () => ({ status: 'ok', resposta: 'sim', precisaSuporte: false })
 
   it('needs an analysis', async () => {
-    const host = createChatHost(() => null, ok)
+    const host = createChatHost(() => null, ok, off)
 
     expect(host.snapshot()).toBeNull()
     expect((await host.send('oi')).status).toBe('error')
@@ -114,7 +120,7 @@ describe('createChatHost', () => {
   it('follows the latest analysis only until the first message', async () => {
     let latest = { ...analysis, tela: 'primeira' }
     const ask = vi.fn(ok)
-    const host = createChatHost(() => latest, ask)
+    const host = createChatHost(() => latest, ask, off)
     expect(host.snapshot()?.tela).toBe('primeira')
 
     latest = { ...analysis, tela: 'segunda' }
@@ -156,7 +162,8 @@ describe('support summary', () => {
   it('flags when the last answer asks for the support', async () => {
     const host = createChatHost(
       () => analysis,
-      async () => ({ status: 'ok', resposta: 'não sei', precisaSuporte: true })
+      async () => ({ status: 'ok', resposta: 'não sei', precisaSuporte: true }),
+      () => true
     )
     expect(host.snapshot()?.needsSupport).toBe(false)
 
@@ -164,5 +171,32 @@ describe('support summary', () => {
 
     expect(host.snapshot()?.needsSupport).toBe(true)
     expect(host.summary(new Date())).toContain('Cliente: oi')
+  })
+})
+
+describe('support handoff switch', () => {
+  it('takes effect on the open conversation, keeping the messages', async () => {
+    let enabled = false
+    const ask = vi.fn<AskService>(async () => ({
+      status: 'ok',
+      resposta: 'não sei',
+      precisaSuporte: true
+    }))
+    const host = createChatHost(
+      () => analysis,
+      ask,
+      () => enabled
+    )
+
+    await host.send('primeira')
+    expect(ask.mock.calls[0][3]).toBe(false)
+    expect(host.snapshot()?.supportEnabled).toBe(false)
+    expect(host.summary(new Date())).toBe('')
+
+    enabled = true
+    expect(host.snapshot()?.messages).toHaveLength(2)
+    expect(host.summary(new Date())).toContain('Cliente: primeira')
+    await host.send('segunda')
+    expect(ask.mock.calls[1][3]).toBe(true)
   })
 })

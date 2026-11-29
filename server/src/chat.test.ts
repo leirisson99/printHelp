@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createChat, type ChatRequest } from './chat.ts'
+import { chatRequestSchema, createChat, type ChatRequest } from './chat.ts'
 
 let server: Server
 let content = ''
@@ -39,12 +39,12 @@ const request: ChatRequest = {
   ]
 }
 
-const chat = (): ReturnType<ReturnType<typeof createChat>> =>
+const chat = (suporte?: boolean): ReturnType<ReturnType<typeof createChat>> =>
   createChat({
     apiKey: 'k',
     model: 'anthropic/claude-haiku-5.5',
     baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  })(request)
+  })({ ...request, suporte })
 
 describe('createChat', () => {
   it('sends the analysis as user data, with the history, to private providers', async () => {
@@ -67,6 +67,32 @@ describe('createChat', () => {
     expect(first.content).toContain('"codigo":"E1"')
     expect(first.content).toContain('primeira')
     expect(rest).toEqual(request.messages.slice(1))
+  })
+
+  it('sends the client to the support only when the handoff is on', async () => {
+    content = JSON.stringify({ resposta: 'ok', precisaSuporte: false })
+
+    await chat(true)
+    const on = received.messages[0].content
+    expect(on).toContain('oriente\n  a falar com o suporte')
+    expect(on).not.toContain('Encaminhar para o suporte')
+
+    for (const off of [false, undefined]) {
+      await chat(off)
+      const prompt = received.messages[0].content
+      expect(prompt).toContain('"Encaminhar para o suporte"')
+      expect(prompt).not.toContain('a falar com o suporte')
+      expect(prompt).toContain('Nunca invente')
+      expect(prompt).toContain('Nunca peça senhas')
+    }
+  })
+
+  it('accepts the handoff flag only as a boolean', () => {
+    const parse = (suporte: unknown): boolean =>
+      chatRequestSchema.safeParse({ ...request, suporte }).success
+
+    expect([true, false, undefined].map(parse)).toEqual([true, true, true])
+    expect(parse('sim')).toBe(false)
   })
 
   it.each(['texto solto', '{"resposta":"a"}', '{"resposta":"","precisaSuporte":false}'])(

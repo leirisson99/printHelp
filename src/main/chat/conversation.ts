@@ -14,7 +14,8 @@ const MAX_ANSWER_CHARS = 8000
 export type AskService = (
   analysis: Analysis,
   messages: ChatMessage[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  supportEnabled: boolean
 ) => Promise<ChatAnswer>
 
 export interface Conversation {
@@ -25,7 +26,11 @@ export interface Conversation {
 }
 
 /** One conversation, kept only in memory. */
-export function createConversation(analysis: Analysis, ask: AskService): Conversation {
+export function createConversation(
+  analysis: Analysis,
+  ask: AskService,
+  supportEnabled: () => boolean
+): Conversation {
   const messages: ChatMessage[] = []
   let running: AbortController | null = null
   let needsSupport = false
@@ -36,7 +41,8 @@ export function createConversation(analysis: Analysis, ask: AskService): Convers
     contexto: analysis.contexto,
     messages: [...messages],
     full: messages.length + 1 > MAX_MESSAGES,
-    needsSupport
+    needsSupport,
+    supportEnabled: supportEnabled()
   })
 
   const error = (message: string): ChatSendResult => ({ status: 'error', message })
@@ -56,7 +62,12 @@ export function createConversation(analysis: Analysis, ask: AskService): Convers
       running = controller
       try {
         const question: ChatMessage = { role: 'user', content }
-        const answer = await ask(analysis, [...messages, question], controller.signal)
+        const answer = await ask(
+          analysis,
+          [...messages, question],
+          controller.signal,
+          supportEnabled()
+        )
         // A failed message is not kept: the window still has the text to try again
         if (answer.status === 'error') return answer
 

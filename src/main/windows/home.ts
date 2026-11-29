@@ -7,6 +7,7 @@ import { loadServiceConfig } from '../analysis/config'
 import type { CaptureMode } from '../capture/types'
 import { captureButtons, describeCapture, MAX_RECENT } from '../homeView'
 import { registerHomeHandlers, registerWindowControls } from '../ipc'
+import type { Settings } from '../settings'
 import { capturesDir, getAnalysis, getCapture, listCaptures } from '../storage'
 import { secureWebPreferences } from './webPreferences'
 
@@ -16,6 +17,7 @@ export interface HomeOptions {
   isWayland: boolean
   shortcut: string
   onCapture: (mode: CaptureMode) => void
+  settings: Settings
   /** The capture window, if one is open. */
   capture: { isOpen: () => boolean; focus: () => void }
 }
@@ -48,7 +50,8 @@ async function state(options: HomeOptions): Promise<HomeState> {
     recent: await recentCaptures(),
     captureInProgress: options.capture.isOpen(),
     helpConfigured: (await loadServiceConfig(app.getPath('userData'), process.env)) !== null,
-    capturesFolder: capturesDir()
+    capturesFolder: capturesDir(),
+    supportEnabled: options.settings.supportEnabled()
   }
 }
 
@@ -90,6 +93,11 @@ export function showHome(options: HomeOptions): void {
     state: () => state(options),
     capture: options.onCapture,
     resume: () => options.capture.focus(),
+    setSupportEnabled: (enabled) => {
+      const saved = options.settings.setSupportEnabled(enabled)
+      if (saved) notifyHomeChanged()
+      return saved
+    },
     openCapture: async (id) => {
       // Only ids of saved captures reach the file system
       const capture = await getCapture(id)
