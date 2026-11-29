@@ -7,44 +7,26 @@
 @import '@fontsource/jetbrains-mono/latin-500.css';
 
 :root {
-  color-scheme: light dark;
+  /* The app is dark only */
+  color-scheme: dark;
 
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface2: #eef0f3;
-  --border: #dde1e7;
-  --text: #111827;
-  --muted: #566070;
-  --accent: #2457d6;
-  --on-accent: #ffffff;
-  --accent-soft: #e8eefc;
-  --mark: #ea580c;
-  --ok: #15803d;
-  --ok-soft: #e7f6ec;
-  --danger: #b91c1c;
-  --shadow: 0 12px 32px rgb(17 24 39 / 12%);
+  --bg: #0e1116;
+  --surface: #161a21;
+  --surface2: #1f242d;
+  --border: #2c333f;
+  --text: #e6e9ef;
+  --muted: #9aa3b2;
+  --accent: #7aa2ff;
+  --on-accent: #0b1020;
+  --accent-soft: #1c2742;
+  --mark: #fb923c;
+  --ok: #4ade80;
+  --ok-soft: #12301f;
+  --danger: #f87171;
+  --shadow: 0 12px 32px rgb(0 0 0 / 45%);
 
   --font: Inter, system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1116;
-    --surface: #161a21;
-    --surface2: #1f242d;
-    --border: #2c333f;
-    --text: #e6e9ef;
-    --muted: #9aa3b2;
-    --accent: #7aa2ff;
-    --on-accent: #0b1020;
-    --accent-soft: #1c2742;
-    --mark: #fb923c;
-    --ok: #4ade80;
-    --ok-soft: #12301f;
-    --danger: #f87171;
-    --shadow: 0 12px 32px rgb(0 0 0 / 45%);
-  }
 }
 
 body {
@@ -78,7 +60,9 @@ button.primary {
   font-weight: 600;
 }
 
+/* Keeps its own color: the rule for every button would paint it gray */
 button.primary:hover:not(:disabled) {
+  background: var(--accent);
   filter: brightness(1.08);
 }
 

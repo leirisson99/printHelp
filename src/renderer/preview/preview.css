@@ -71,7 +71,8 @@ button.tool:hover:not(:disabled) {
   color: var(--text);
 }
 
-button.tool[aria-pressed='true'] {
+button.tool[aria-pressed='true'],
+button.tool[aria-pressed='true']:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent);
 }

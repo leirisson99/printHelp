@@ -1,4 +1,4 @@
-import { app, dialog } from 'electron'
+import { app, dialog, nativeTheme } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/tray.png?asset'
 import { createCaptureProvider } from './capture'
@@ -55,6 +55,8 @@ let openHome: () => void
 
 function onReady(): void {
   electronApp.setAppUserModelId('com.printhelp.app')
+  // The app is dark only, including native dialogs
+  nativeTheme.themeSource = 'dark'
 
   // F12 toggles DevTools in development; reload shortcuts are ignored in production
   app.on('browser-window-created', (_, window) => {
