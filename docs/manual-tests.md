@@ -1,0 +1,130 @@
+# Testes manuais
+
+Registrar o resultado de cada teste por sistema: ✅ passou, ❌ falhou, vazio = não testado.
+
+## 001 - App em segundo plano na bandeja
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | Rodar `npm run dev` | Nenhuma janela abre e o ícone do PrintHelp aparece na bandeja | ✅ | |
+| 2 | Com o app aberto, rodar `npm run dev` em outro terminal | Continua um só ícone, o segundo processo encerra e o primeiro registra `Second instance blocked` | ✅ | |
+| 3 | Clicar no ícone e escolher "Sair" | O ícone some e o processo termina | ✅ | |
+
+## 002 - Capturar área no Ubuntu Wayland
+
+Arquivos salvos em `~/.config/printhelp/captures/`; capturas ainda não confirmadas ficam em `~/.config/printhelp/tmp/`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Bandeja → "Capturar área ou janela" e selecionar uma região | A seleção do GNOME aparece e depois abre a prévia com a região escolhida | ✅ |
+| 2 | Clicar em "Confirmar" | Um `.png` e um `.json` surgem em `captures/`; `tmp/` fica vazia | ✅ |
+| 3 | Capturar e clicar em "Cancelar"; repetir fechando a janela e apertando Esc | Nenhum arquivo novo em `captures/` nem em `tmp/` | ✅ |
+| 4 | Capturar, clicar em "Refazer" e selecionar outra região | A prévia mostra a nova região, sem a prévia anterior na imagem | ✅ |
+| 5 | Capturar, clicar em "Copiar" e colar em um editor | A prévia fecha, a imagem é colada e o `.png` e o `.json` ficam em `captures/` | ✅ |
+| 6 | Copiar um texto, capturar e clicar em "Confirmar" | A área de transferência continua com o texto | ✅ |
+| 7 | Apertar Esc na seleção do GNOME | Sem erro, sem prévia, sem arquivo | ✅ |
+| 8 | Com a prévia aberta, escolher "Capturar área ou janela" de novo | A prévia aberta vem para a frente; nenhuma nova seleção | ✅ |
+| 9 | Depois de uma captura, olhar a pasta de imagens do sistema | Não sobra cópia do print | ✅ |
+| 10 | Abrir o `.json` salvo | `mode: "area"`, `provider: "portal"`, `width` e `height` iguais aos do PNG | ✅ |
+
+## 003 - Capturar tela inteira e janela no Wayland
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Bandeja → "Capturar tela inteira" | Abre a prévia com a tela toda, sem seleção, sem o menu da bandeja nem janelas do PrintHelp. Na primeira vez o GNOME pode pedir permissão | ✅ |
+| 2 | Bandeja → "Capturar área ou janela" e escolher uma janela na interface do GNOME | O menu não tem item separado de janela, e a prévia mostra a janela escolhida | ✅ |
+| 3 | Em cada modo, clicar em "Refazer" | Repete o mesmo modo; na tela inteira, a prévia anterior não aparece na imagem | ✅ |
+| 4 | Em cada modo, usar "Confirmar", "Cancelar" e "Copiar" | Só "Confirmar" e "Copiar" gravam em `captures/` | ✅ |
+| 5 | Abrir os `.json` salvos | `mode` igual a `"area"` ou `"screen"`; `windowTitle` e `processName` iguais a `null` | ✅ |
+| 6 | Cancelar a interface do GNOME em "Capturar área ou janela" | Sem erro, sem prévia, sem arquivo | ✅ |
+| 7 | Se o GNOME pedir permissão, negar | Mensagem de erro em português, nenhum arquivo e o app continua na bandeja | |
+| 8 | Com dois monitores, capturar a tela inteira | Anotar o que a imagem contém | |
+
+## 004 - Capturar por atalho ou linha de comando
+
+No Ubuntu Wayland em desenvolvimento, rodar antes, uma única vez, `npm run setup:linux-dev`. Sem o arquivo `printhelp.desktop` que ele instala, o GNOME recusa o atalho global (para remover: `npm run setup:linux-dev -- --remove`).
+
+Em desenvolvimento, com o app aberto (`npm run dev`), a segunda instância é iniciada em outro terminal com `npx electron . --capture=area`.
+
+No Ubuntu, para criar o atalho alternativo: Configurações → Teclado → Ver e personalizar atalhos → Atalhos personalizados, apontando para `printhelp --capture=area` (disponível no app instalado).
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland |
+|----|-------|--------------------|----------------|
+| 1 | Abrir o app, aceitar o pedido de atalho do GNOME e apertar Ctrl+Alt+P | Abre a seleção de área | ✅ |
+| 2 | Apertar Ctrl+Alt+P com o foco em outro aplicativo | Abre a seleção de área | ✅ |
+| 3 | Negar o pedido de atalho (ou removê-lo nas Configurações) | O app continua funcionando pela bandeja e pelo `--capture` | |
+| 4 | `npx electron . --capture=area`, depois `=screen` e `=window` | Cada modo é iniciado no app já aberto e o segundo processo encerra | |
+| 5 | `npx electron . --capture` | Inicia a captura de área | |
+| 6 | Com o app fechado, `npx electron . --capture` | O app abre na bandeja e já inicia a captura | |
+| 7 | `npx electron . --capture=abc` | Nenhuma captura; o app aberto registra `Unknown capture mode ignored` | |
+| 8 | Sair do app e apertar Ctrl+Alt+P | Nada acontece | |
+
+## 005 - Capturar tela inteira e janela no Windows/X11
+
+No Windows, antes do `npm install`, é preciso ter aprovado o script de instalação do `get-windows` (`npm install-scripts approve get-windows`); sem o binário, nenhuma janela é encontrada.
+
+| Nº | Passo | Resultado esperado | Windows | X11 |
+|----|-------|--------------------|---------|-----|
+| 1 | Bandeja (botão direito) → "Capturar tela inteira" em 100% e em 150% | PNG na resolução física do monitor, sem janelas do PrintHelp | | |
+| 2 | Com dois monitores, capturar com o cursor em cada um | Captura o monitor onde está o cursor | | |
+| 3 | Deixar um programa em foco e escolher "Capturar janela" na bandeja | Captura a janela que estava em foco, não a barra de tarefas | | |
+| 4 | `npx electron . --capture=window` com um programa em foco | Captura a janela em foco | | |
+| 5 | Capturar janela só com a área de trabalho visível | Mensagem "Nenhuma janela ativa foi encontrada para capturar." e nenhum arquivo | | |
+| 6 | Abrir os `.json` salvos | `provider: "desktop-capturer"`, `scaleFactor` e `displayId` preenchidos; em janela, `windowTitle` e `processName` | | |
+| 7 | Usar "Confirmar", "Cancelar", "Refazer" e "Copiar" | Mesmo comportamento do Wayland | | |
+| 8 | Capturar uma janela em 150% de escala | Imagem com a janela inteira, sem corte nem borda sobrando | | |
+
+## 007 - Instaladores
+
+Preparação no Ubuntu: sair de qualquer PrintHelp aberto, rodar `npm run setup:linux-dev -- --remove` e `npm run dist:linux`.
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | `sudo apt install ./dist/printhelp_1.0.0_amd64.deb` e abrir pelo menu de aplicativos | Instala sem erro e o ícone aparece na bandeja | | |
+| 2 | Capturar área e tela inteira pela bandeja e confirmar | Arquivos salvos em `~/.config/printhelp/captures/` | | |
+| 3 | Apertar Ctrl+Alt+P, aceitando o pedido do GNOME se aparecer | Abre a seleção de área | | |
+| 4 | Com o app aberto, rodar `printhelp --capture=area` | A captura começa e o comando encerra | | |
+| 5 | Com o app fechado, rodar `printhelp --capture=area` | O app abre na bandeja e já inicia a captura | | |
+| 6 | Criar o atalho personalizado do GNOME conforme o README e usá-lo | Abre a seleção de área | | |
+| 7 | Instalar `libfuse2t64` e executar o AppImage | O ícone aparece na bandeja e a captura funciona | | |
+| 8 | `sudo apt remove printhelp` | O comando `printhelp` deixa de existir; as capturas salvas permanecem | | |
+
+## 008 - Marcar o print com setas, retângulos e círculos
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | Capturar e desenhar com "Seta", "Retângulo" e "Círculo", arrastando em várias direções | A forma aparece durante o arraste e permanece ao soltar | | |
+| 2 | Arrastar para fora da imagem; depois clicar sem arrastar | A forma para na borda; o clique não cria nada | | |
+| 3 | Desenhar com cada cor | Cada forma fica na cor escolhida | | |
+| 4 | Usar "Desfazer", "Refazer marcação", Ctrl+Z e Ctrl+Shift+Z | Remove e devolve a última forma; botões desabilitados quando não há o que fazer | | |
+| 5 | Desenhar nos cantos, redimensionar a janela, desenhar de novo e confirmar | No PNG salvo as formas estão nas posições vistas, no tamanho original da captura | | |
+| 6 | Desenhar, clicar em "Copiar" e colar em um editor | A imagem colada tem as marcações e é igual à salva | | |
+| 7 | Desenhar e apertar Esc, "Cancelar" ou "Refazer" | Pergunta antes de descartar; "Voltar" mantém as marcações | | |
+| 8 | Confirmar e olhar `~/.config/printhelp/captures/` e `tmp/` | Só a imagem marcada; `tmp/` vazia | | |
+
+## 009 - Esconder dados sensíveis
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | "Pixelar" e arrastar sobre textos, em várias direções; clicar sem arrastar | A região fica pixelada já na prévia; o clique não cria nada | ✅ | |
+| 2 | Pixelar texto comum e títulos grandes em uma captura de tela inteira e abrir o PNG com zoom | Não é possível ler o conteúdo | ✅ | |
+| 3 | Pixelar uma região de poucos pixels sobre um texto | A região é ampliada e fica ilegível | ✅ | |
+| 4 | Desenhar uma forma, pixelar por cima e desenhar outra | A primeira fica pixelada e a segunda por cima | ✅ | |
+| 5 | "Desfazer" e "Refazer marcação" | O pixelado sai e volta na ordem | ✅ | |
+| 6 | "Copiar" e colar em um editor | A imagem colada está pixelada | ✅ | |
+| 7 | Depois de confirmar, olhar `captures/`, `tmp/` e a pasta de imagens do sistema | Não existe cópia sem o pixelado | ✅ | |
+
+## 010 - Escrever texto no print
+
+| Nº | Passo | Resultado esperado | Ubuntu Wayland | Windows |
+|----|-------|--------------------|----------------|---------|
+| 1 | "Texto", clicar na imagem, digitar e apertar Enter; repetir confirmando com um clique fora | O texto fica no ponto clicado, na cor escolhida | ✅ | |
+| 2 | Usar Shift+Enter | Quebra a linha | ✅ | |
+| 3 | Com o campo aberto, apertar Esc | Descarta só o texto; a prévia continua aberta | ✅ | |
+| 4 | Com o campo aberto, apertar Ctrl+Z | Desfaz a digitação, não as marcações | ✅ | |
+| 5 | Confirmar um campo vazio ou só com espaços | Nada é criado | ✅ | |
+| 6 | Digitar "ação, você, até" pelo teclado, com tecla morta | Acentos e ç aparecem corretos | ✅ | |
+| 7 | Escrever um texto longo junto à borda direita e inferior | O texto quebra de linha e fica inteiro dentro da imagem | ✅ | |
+| 8 | Escrever sobre áreas claras e escuras, com cada cor | Legível; o tamanho acompanha a imagem, não a janela | ✅ | |
+| 9 | Clicar em "Confirmar" e em "Copiar" com o campo ainda aberto | O texto digitado está na imagem | ✅ | |
+| 10 | "Desfazer" e "Refazer marcação" | O texto sai e volta na ordem | ✅ | |
