@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CaptureError } from './capture/errors'
+import type { StoredAnalysis } from './analysis/types'
 import type { CaptureResult } from './capture/types'
 import { createCaptureFlow, type CaptureFlowDeps } from './captureFlow'
 
@@ -8,10 +9,11 @@ const capture = { id: 'a' } as CaptureResult
 function setup(overrides: Partial<CaptureFlowDeps> = {}): CaptureFlowDeps {
   return {
     capture: vi.fn(async () => capture),
-    preview: vi.fn(async () => 'confirm' as const),
+    preview: vi.fn(async () => ({ action: 'confirm' as const, analysis: null })),
     focusPreview: vi.fn(),
     save: vi.fn(async () => {}),
     discard: vi.fn(async () => {}),
+    saveAnalysis: vi.fn(async () => {}),
     reportError: vi.fn(),
     ...overrides
   }
@@ -26,8 +28,48 @@ describe('createCaptureFlow', () => {
     expect(deps.discard).not.toHaveBeenCalled()
   })
 
+  it('saves the analysis after the capture, only when there is one', async () => {
+    const without = setup()
+    await createCaptureFlow(without)('area')
+    expect(without.saveAnalysis).not.toHaveBeenCalled()
+
+    const analysis = { model: 'm' } as StoredAnalysis
+    const deps = setup({ preview: vi.fn(async () => ({ action: 'confirm' as const, analysis })) })
+    await createCaptureFlow(deps)('area')
+    expect(deps.saveAnalysis).toHaveBeenCalledWith('a', analysis)
+  })
+
+  it('keeps the capture when the analysis cannot be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const analysis = { model: 'm' } as StoredAnalysis
+    const deps = setup({
+      preview: vi.fn(async () => ({ action: 'confirm' as const, analysis })),
+      saveAnalysis: vi.fn().mockRejectedValue(new Error('disk full'))
+    })
+    await createCaptureFlow(deps)('area')
+
+    expect(deps.save).toHaveBeenCalled()
+    expect(deps.discard).not.toHaveBeenCalled()
+    expect(deps.reportError).toHaveBeenCalledWith('A captura foi salva, mas a análise não.')
+  })
+
+  it('signals the end of a flow once, not of a repeated request', async () => {
+    const finished = vi.fn()
+    const preview = vi.fn().mockResolvedValueOnce({ action: 'retake', analysis: null })
+    preview.mockResolvedValueOnce({ action: 'cancel', analysis: null })
+    const run = createCaptureFlow(setup({ preview, finished }))
+
+    const first = run('area')
+    await run('area')
+    expect(finished).not.toHaveBeenCalled()
+    await first
+    expect(finished).toHaveBeenCalledOnce()
+  })
+
   it('discards on cancel', async () => {
-    const deps = setup({ preview: vi.fn(async () => 'cancel' as const) })
+    const deps = setup({
+      preview: vi.fn(async () => ({ action: 'cancel' as const, analysis: null }))
+    })
     await createCaptureFlow(deps)('area')
 
     expect(deps.discard).toHaveBeenCalledOnce()
@@ -35,7 +77,10 @@ describe('createCaptureFlow', () => {
   })
 
   it('discards and captures again in the same mode on retake', async () => {
-    const preview = vi.fn().mockResolvedValueOnce('retake').mockResolvedValueOnce('confirm')
+    const preview = vi
+      .fn()
+      .mockResolvedValueOnce({ action: 'retake', analysis: null })
+      .mockResolvedValueOnce({ action: 'confirm', analysis: null })
     const deps = setup({ preview })
     await createCaptureFlow(deps)('screen')
 

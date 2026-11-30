@@ -10,19 +10,41 @@ App desktop em **Electron**, com alvo **Windows** e **Linux (Ubuntu, Wayland)**.
 ## Etapas
 
 1. **Captura de tela** (pendente: Windows/X11)
-2. **Anotação** (setas, retângulos, círculos, texto, desfoque de dados sensíveis) ← ETAPA ATUAL (cards em `docs/fase-2/`)
-3. Leitura da imagem por LLM com visão (tela, erro, contexto)
-4. Base de conhecimento + RAG
-5. Chat do cliente + escalar para o suporte humano
+2. Anotação (setas, retângulos, círculos, texto, desfoque de dados sensíveis)
+3. Leitura da imagem por LLM com visão (tela, erro, contexto) (pendente: medir qualidade, card 012)
+4. Base de conhecimento + RAG (adiada para depois do chat)
+5. **Chat do cliente + escalar para o suporte humano** ← ETAPA ATUAL (cards em `docs/fase-5/`)
 6. Lado interno: gerar tutoriais passo a passo em PDF
 7. Painel de métricas
 
 > Implemente apenas a etapa atual. Não adiante código das próximas etapas, mas mantenha as interfaces prontas para serem consumidas por elas.
 
+## Etapa 5: Chat
+
+- Ainda não há base de conhecimento: o assistente **não pode inventar** menus, botões ou passos do sistema do cliente. Quando não souber, diz isso.
+- A opção "Encaminhar para o suporte" (Configurações, desligada por padrão, salva em `settings.json`) define o que ele faz depois: ligada, indica o suporte e a janela oferece o resumo; desligada, não oferece o suporte e avisa que, para falar com um atendente, é preciso ligar a opção.
+- O chat recebe a análise do print, nunca a imagem. A conversa não é gravada, nem no serviço nem no app.
+- Mesmas regras de privacidade da Etapa 3 (só pelo serviço, provedores sem retenção).
+
+- Com a API própria, os trechos de vídeo da resposta aparecem no chat com o player do YouTube (`youtube-nocookie.com`), sem tocar sozinhos. É o único conteúdo externo da janela: o YouTube recebe dados assim que o player aparece, e o app se identifica no `Referer` desse pedido (sem isso, erro 153).
+
+- A aba "Ajuda" da janela principal tem um chat só de texto, sem print: o serviço recebe o pedido sem `analysis`. A conversa vale enquanto o app está aberto.
+
+## Etapa 3: Leitura por LLM
+
+- A chamada ao modelo (Claude Haiku 5.5, via **OpenRouter**) é feita pelo serviço em `server/`. O app não traz nenhuma chave de API embutida.
+- **Exceção, chave do próprio usuário:** com uma chave do OpenRouter salva nas Configurações (e sem API própria), o app chama o modelo direto, reaproveitando os pedidos de `server/src` (mesmo modelo, `zdr` e `data_collection: deny`). A ordem é API própria → chave → serviço. A chave é guardada cifrada pelo cofre do sistema (`safeStorage`; sem cofre, não é salva), nunca vai para o renderer nem para o log. Ela serve para teste e uso pessoal: não distribuir a chave da empresa a clientes.
+- **Exceção, API própria:** com URL e porta preenchidos nas Configurações, o app chama direto `POST /ask/stream` dessa API (ou `POST /ask`, se a rota de etapas não existir) (sem autenticação; HTTPS, ou HTTP só neste computador) para o print e o chat, e não chama o serviço. Se ela falhar, não há reserva. As garantias de provedor sem retenção abaixo não se aplicam a esse caminho,. A API não recebe histórico.
+- O pedido exige provedores sem retenção nem coleta de dados (`zdr`, `data_collection: deny`).
+- A imagem só sai do computador quando o cliente clica em "Pedir ajuda" (ou envia uma captura na conversa). Não há tela de confirmação: o envio é imediato e abre o chat. O chat também não pede confirmação. Isso substitui a regra "sem chamadas de rede" da Etapa 1 apenas para esse envio.
+- É enviada a imagem final (com pixelado), nunca o original.
+- A captura enviada no "Pedir ajuda" é salva em `captures/` como foi enviada, mesmo que a janela seja fechada sem confirmar. Sem pedir ajuda, captura não confirmada continua sendo descartada.
+- `server/` tem dependências próprias: `npm test`, `npm run typecheck` e `npm start` rodam dentro da pasta. O lint é o da raiz.
+
 ## Etapa 1: Captura de tela
 
 ### Escopo
-- Modos: **área selecionada** (principal), **janela ativa**, **tela inteira**
+- Modos: **área selecionada** (principal), **janela ativa**, **tela inteira** (sem botão na interface nem item na bandeja; só por `--capture=screen`)
 - Gatilhos: atalho global, menu da bandeja (Tray) e argumento de CLI `--capture[=area|screen|window]`
 - App roda em segundo plano na bandeja, com instância única (`app.requestSingleInstanceLock()`)
 - Janela de pré-visualização: Confirmar / Refazer / Cancelar
@@ -93,6 +115,7 @@ Seleção do provider em `capture/index.ts`:
 - Escutar o sinal `Response(u response, a{sv} results)` em `org.freedesktop.portal.Request`
   - `response === 0` → sucesso, PNG em `results.uri` (`file://...`)
   - `1` → cancelado (retornar `null`); `2` → erro
+- Tela inteira: se o modo direto for recusado (o GNOME só pede a permissão a um app em foco, e a janela já foi escondida), cair no modo interativo
 - Copiar o arquivo do portal para `captures/` (não depender do local original)
 - `captureWindow()` no Wayland: usar o modo interativo (o usuário escolhe pela UI do GNOME)
 

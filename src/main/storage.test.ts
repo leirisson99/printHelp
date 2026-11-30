@@ -3,7 +3,15 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CaptureResult } from './capture/types'
-import { discardCapture, getCapture, listCaptures, saveCapture } from './storage'
+import {
+  discardCapture,
+  getAnalysis,
+  getCapture,
+  keepCapture,
+  listCaptures,
+  saveAnalysis,
+  saveCapture
+} from './storage'
 
 const userData = vi.hoisted(() => ({ path: '' }))
 vi.mock('electron', () => ({ app: { getPath: () => userData.path } }))
@@ -70,9 +78,52 @@ describe('storage', () => {
     expect(await getCapture('../../etc/passwd')).toBeNull()
   })
 
+  it('keeps the analysis beside the capture without changing the captures', async () => {
+    const saved = await saveCapture(await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z'))
+    const stored = {
+      analysis: { tela: 't', erro: null, contexto: 'c' },
+      model: 'm',
+      analyzedAt: '2026-01-01T00:00:01.000Z'
+    }
+    expect(await getAnalysis(FIRST)).toBeNull()
+
+    await saveAnalysis(FIRST, stored)
+
+    expect(await getAnalysis(FIRST)).toEqual(stored)
+    expect(await listCaptures()).toEqual([saved])
+    expect(await getCapture(FIRST)).toEqual(saved)
+    expect(await readdir(join(userData.path, 'captures'))).toContain(`${FIRST}.analysis.json`)
+  })
+
+  it('has no analysis for corrupted files or invalid ids', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await saveCapture(await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z'))
+    await writeFile(join(userData.path, 'captures', `${FIRST}.analysis.json`), '{')
+
+    expect(await getAnalysis(FIRST)).toBeNull()
+    expect(await getAnalysis('../../x')).toBeNull()
+    await expect(saveAnalysis('../../x', {} as never)).rejects.toThrow()
+  })
+
   it('discards a temporary capture without creating captures/', async () => {
     await discardCapture(await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z'))
 
     expect(await readdir(userData.path)).toEqual([])
+  })
+
+  it('keeps the sent image, which discarding and confirming do not lose', async () => {
+    const capture = await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z')
+
+    await keepCapture(capture, Buffer.from('enviada'))
+    await discardCapture(capture)
+
+    const kept = await getCapture(FIRST)
+    expect(await readFile(kept!.path, 'utf8')).toBe('enviada')
+    expect(await listCaptures()).toHaveLength(1)
+
+    const again = await temporaryCapture(FIRST, '2026-01-01T00:00:00.000Z')
+    await saveCapture(again)
+    expect(await readFile(kept!.path, 'utf8')).toBe('png')
+    expect(await listCaptures()).toHaveLength(1)
   })
 })

@@ -22,21 +22,33 @@ export class PortalProvider implements CaptureProvider {
 
   captureArea(): Promise<CaptureResult | null> {
     // GNOME shows its own selection UI in interactive mode
-    return this.capture('area', true)
+    return this.capture('area', () => requestScreenshot(true))
   }
 
   async captureScreen(): Promise<CaptureResult | null> {
     await delay(MENU_SETTLE_MS)
-    return this.capture('screen', false)
+    return this.capture('screen', async () => {
+      try {
+        return await requestScreenshot(false)
+      } catch (error) {
+        // GNOME asks for permission only to a focused app, and ours has just left the screen.
+        // Its own capture UI needs no permission: the user picks "Tela" there.
+        console.warn('[capture] Direct screen capture refused; opening the GNOME UI', error)
+        return requestScreenshot(true)
+      }
+    })
   }
 
   captureWindow(): Promise<CaptureResult | null> {
     // Wayland hides the active window from apps: the user picks it in the GNOME UI
-    return this.capture('window', true)
+    return this.capture('window', () => requestScreenshot(true))
   }
 
-  private async capture(mode: CaptureMode, interactive: boolean): Promise<CaptureResult | null> {
-    const uri = await requestScreenshot(interactive)
+  private async capture(
+    mode: CaptureMode,
+    request: () => Promise<string | null>
+  ): Promise<CaptureResult | null> {
+    const uri = await request()
     if (uri === null) return null
 
     const source = fileURLToPath(uri)

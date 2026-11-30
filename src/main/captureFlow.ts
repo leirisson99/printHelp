@@ -1,14 +1,18 @@
-import type { PreviewAction } from '../shared/preview'
+import type { StoredAnalysis } from './analysis/types'
 import { CaptureError } from './capture/errors'
 import type { CaptureMode, CaptureResult } from './capture/types'
+import type { PreviewResult } from './windows/preview'
 
 export interface CaptureFlowDeps {
   capture: (mode: CaptureMode) => Promise<CaptureResult | null>
-  preview: (capture: CaptureResult) => Promise<PreviewAction>
+  preview: (capture: CaptureResult) => Promise<PreviewResult>
   focusPreview: () => void
   save: (capture: CaptureResult) => Promise<unknown>
   discard: (capture: CaptureResult) => Promise<void>
+  saveAnalysis: (id: string, analysis: StoredAnalysis) => Promise<void>
   reportError: (message: string) => void
+  /** Called once when a flow ends, whatever its outcome. */
+  finished?: () => void
 }
 
 /**
@@ -33,11 +37,19 @@ export function createCaptureFlow(deps: CaptureFlowDeps): (mode: CaptureMode) =>
         pending = await deps.capture(mode)
         if (!pending) return
 
-        const action = await deps.preview(pending)
+        const { action, analysis } = await deps.preview(pending)
         if (action === 'confirm') {
           failure = 'Não foi possível salvar a captura.'
           await deps.save(pending)
+          const { id } = pending
           pending = null
+          // The capture is already saved: a failure here only loses the analysis
+          if (analysis) {
+            await deps.saveAnalysis(id, analysis).catch((error) => {
+              console.error('[capture] Could not save the analysis', error)
+              deps.reportError('A captura foi salva, mas a análise não.')
+            })
+          }
           return
         }
 
@@ -51,6 +63,7 @@ export function createCaptureFlow(deps: CaptureFlowDeps): (mode: CaptureMode) =>
       if (pending) await deps.discard(pending)
     } finally {
       running = false
+      deps.finished?.()
     }
   }
 }

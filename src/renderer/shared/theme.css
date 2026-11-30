@@ -1,0 +1,168 @@
+/* Tokens and controls of the product layout (docs/layout). Fonts are bundled: no network. */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+
+:root {
+  /* The app is dark only */
+  color-scheme: dark;
+
+  --bg: #0e1116;
+  --surface: #161a21;
+  --surface2: #1f242d;
+  --border: #2c333f;
+  --text: #e6e9ef;
+  --muted: #9aa3b2;
+  --accent: #7aa2ff;
+  --on-accent: #0b1020;
+  --accent-soft: #1c2742;
+  --mark: #fb923c;
+  --ok: #4ade80;
+  --ok-soft: #12301f;
+  --danger: #f87171;
+  --shadow: 0 12px 32px rgb(0 0 0 / 45%);
+
+  --font: Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+}
+
+/* Secondary button */
+button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface2);
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* Keeps its own color: the rule for every button would paint it gray */
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Window frame: title bar on top, content below */
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.titlebar {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  /* The bar drags the window */
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.titlebar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.titlebar-name svg {
+  color: var(--accent);
+}
+
+.titlebar-buttons {
+  display: flex;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 16px;
+  margin-right: auto;
+  -webkit-app-region: no-drag;
+}
+
+.titlebar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.titlebar button:hover:not(:disabled) {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.titlebar button.close:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.titlebar-nav button {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.titlebar-buttons {
+  margin-left: auto;
+}
+
+.titlebar-name svg + * {
+  margin: 0;
+}

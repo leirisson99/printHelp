@@ -1,0 +1,255 @@
+/* The conversation, in the capture window and in the main window */
+.chat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 32px;
+}
+
+.messages > * {
+  flex-shrink: 0;
+}
+
+.messages p {
+  margin: 0;
+  max-width: 88%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.messages .warning {
+  max-width: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.messages .user {
+  align-self: flex-end;
+  max-width: 70%;
+  border-radius: 14px 14px 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.messages .assistant {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+}
+
+.messages .waiting {
+  color: var(--muted);
+}
+
+.messages .error {
+  max-width: none;
+  padding: 0;
+  color: var(--danger);
+}
+
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.feedback button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.support {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.support.suggested {
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.support svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.support div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.support div span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+button.square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.chat textarea {
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: none;
+}
+
+.message-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+/* The players need the width, not only what the text takes */
+.messages .answer:has(iframe) {
+  width: min(640px, 88%);
+}
+
+.messages .answer {
+  align-self: flex-start;
+  max-width: 88%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.messages .answer p {
+  max-width: none;
+  padding: 0;
+}
+
+.answer h3 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+.answer ul,
+.answer ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.answer li span {
+  display: block;
+}
+
+.answer .path {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.answer > strong,
+.answer > span {
+  display: block;
+}
+
+.answer ul.moments {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.moments li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.moments strong {
+  font-size: 13px;
+}
+
+.moments span {
+  font-size: 12px;
+}
+
+.moments .quote {
+  color: var(--muted);
+}
+
+.moments iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.related button {
+  text-align: left;
+}
+
+.messages > button.cancel {
+  align-self: flex-start;
+}
